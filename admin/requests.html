@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الطلبات الإلكترونية - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إدارة الطلبات الإلكترونية</h1></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <select id="filterStatus" class="form-control" style="width: 160px;" onchange="loadList(1)">
+                <option value="">جميع الحالات</option>
+                <option value="pending">قيد الاستلام</option>
+                <option value="in_review">قيد المراجعة</option>
+                <option value="approved">موافق عليه</option>
+                <option value="rejected">مرفوض</option>
+                <option value="completed">مكتمل</option>
+                <option value="cancelled">ملغي</option>
+              </select>
+              <select id="filterType" class="form-control" style="width: 160px;" onchange="loadList(1)">
+                <option value="">جميع الأنواع</option>
+                <option value="loan">قرض</option>
+                <option value="account_opening">فتح حساب</option>
+                <option value="card">بطاقة</option>
+                <option value="complaint">شكوى</option>
+                <option value="inquiry">استفسار</option>
+                <option value="other">أخرى</option>
+              </select>
+              <input type="text" id="searchInput" class="form-control" placeholder="بحث برقم الطلب أو الاسم..." style="width: 280px;">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>رقم الطلب</th><th>الاسم</th><th>النوع</th><th>الهاتف</th><th>الحالة</th><th>تاريخ التقديم</th><th>إجراءات</th></tr>
+              </thead>
+              <tbody id="tbody"><tr><td colspan="7" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('requests', 'الطلبات الإلكترونية');
+    let currentPage = 1;
+    const typeLabels = { loan: 'قرض', account_opening: 'فتح حساب', card: 'بطاقة', complaint: 'شكوى', inquiry: 'استفسار', other: 'أخرى' };
+    const statusLabels = {
+      pending: { c: 'warning', t: 'قيد الاستلام' },
+      in_review: { c: 'info', t: 'قيد المراجعة' },
+      approved: { c: 'success', t: 'موافق' },
+      rejected: { c: 'danger', t: 'مرفوض' },
+      completed: { c: 'success', t: 'مكتمل' },
+      cancelled: { c: 'default', t: 'ملغي' },
+    };
+
+    async function loadList(page = 1) {
+      currentPage = page;
+      const status = document.getElementById('filterStatus').value;
+      const type = document.getElementById('filterType').value;
+      const search = document.getElementById('searchInput').value;
+      try {
+        const url = `/requests?page=${page}&limit=15${status ? '&status='+status : ''}${type ? '&type='+type : ''}${search ? '&search='+encodeURIComponent(search) : ''}`;
+        const { data, meta } = await api.get(url);
+        renderTable(data || []);
+        renderPagination(meta);
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('tbody');
+      if (!items.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty"><i class="ti ti-inbox"></i><div>لا توجد طلبات</div></td></tr>'; return; }
+      tbody.innerHTML = items.map(r => {
+        const s = statusLabels[r.status] || statusLabels.pending;
+        return `
+          <tr>
+            <td><strong style="color: var(--primary);">${escapeHtml(r.request_number)}</strong></td>
+            <td>${escapeHtml(r.full_name)}</td>
+            <td><span class="badge badge-primary">${typeLabels[r.type] || r.type}</span></td>
+            <td>${escapeHtml(r.phone || '-')}</td>
+            <td><span class="badge badge-${s.c}">${s.t}</span></td>
+            <td style="font-size: 12px;">${formatDateTime(r.submitted_at)}</td>
+            <td><a href="request-detail.html?id=${r.id}" class="btn btn-secondary btn-sm"><i class="ti ti-eye"></i> عرض</a></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPagination(meta) {
+      if (!meta || meta.pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+      let html = '';
+      for (let i = 1; i <= meta.pages; i++) {
+        html += `<button class="${i === meta.page ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
+      }
+      document.getElementById('pagination').innerHTML = html;
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(window._t);
+      window._t = setTimeout(() => loadList(1), 400);
+    });
+
+    loadList(1);
+  </script>
+</body>
+</html>

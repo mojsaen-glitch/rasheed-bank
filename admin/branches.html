@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة الفروع - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إدارة الفروع</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة فرع</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="searchInput" class="form-control" placeholder="ابحث..." style="width: 280px;">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>الرمز</th><th>اسم الفرع</th><th>المحافظة</th><th>العنوان</th><th>الهاتف</th><th>الخدمات</th><th>إجراءات</th></tr>
+              </thead>
+              <tbody id="tbody"><tr><td colspan="7" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" style="max-width: 800px;">
+      <div class="modal-header"><h2 id="modalTitle">إضافة فرع</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>رمز الفرع <span class="req">*</span></label><input id="f_code" class="form-control" placeholder="BGD-001"></div>
+          <div class="form-group"><label>اسم الفرع <span class="req">*</span></label><input id="f_name_ar" class="form-control"></div>
+          <div class="form-group"><label>المحافظة <span class="req">*</span></label>
+            <select id="f_gov" class="form-control">
+              <option>بغداد</option><option>البصرة</option><option>نينوى</option><option>أربيل</option>
+              <option>السليمانية</option><option>كركوك</option><option>الأنبار</option><option>بابل</option>
+              <option>كربلاء</option><option>النجف</option><option>ذي قار</option><option>ديالى</option>
+              <option>صلاح الدين</option><option>دهوك</option><option>القادسية</option><option>ميسان</option>
+              <option>المثنى</option><option>واسط</option>
+            </select>
+          </div>
+          <div class="form-group"><label>المدينة</label><input id="f_city" class="form-control"></div>
+        </div>
+        <div class="form-group"><label>العنوان <span class="req">*</span></label><textarea id="f_address" class="form-control" rows="2"></textarea></div>
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>الهاتف</label><input id="f_phone" class="form-control"></div>
+          <div class="form-group"><label>البريد الإلكتروني</label><input id="f_email" type="email" class="form-control"></div>
+          <div class="form-group"><label>اسم المدير</label><input id="f_manager" class="form-control"></div>
+          <div class="form-group"><label>ساعات العمل</label><input id="f_hours" class="form-control" value="الأحد - الخميس: 8:30 - 14:30"></div>
+          <div class="form-group"><label>خط العرض</label><input id="f_lat" type="number" step="0.0000001" class="form-control"></div>
+          <div class="form-group"><label>خط الطول</label><input id="f_lng" type="number" step="0.0000001" class="form-control"></div>
+        </div>
+        <div class="form-grid cols-3" style="margin-top: 12px;">
+          <div class="form-group"><label>صراف آلي</label><label class="switch"><input type="checkbox" id="f_atm"><span class="switch-slider"></span></label></div>
+          <div class="form-group"><label>صرافة</label><label class="switch"><input type="checkbox" id="f_exchange"><span class="switch-slider"></span></label></div>
+          <div class="form-group"><label>فرع رئيسي</label><label class="switch"><input type="checkbox" id="f_main"><span class="switch-slider"></span></label></div>
+          <div class="form-group"><label>نشط</label><label class="switch"><input type="checkbox" id="f_active" checked><span class="switch-slider"></span></label></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('branches', 'إدارة الفروع');
+    let cache = [];
+
+    async function loadList() {
+      try {
+        const { data } = await api.get('/branches?admin=1');
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      let items = cache;
+      if (search) items = items.filter(b => 
+        (b.name_ar || '').toLowerCase().includes(search) || 
+        (b.branch_code || '').toLowerCase().includes(search) ||
+        (b.governorate || '').toLowerCase().includes(search)
+      );
+      const tbody = document.getElementById('tbody');
+      if (!items.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty"><i class="ti ti-inbox"></i><div>لا توجد فروع</div></td></tr>'; return; }
+      tbody.innerHTML = items.map(b => `
+        <tr>
+          <td><span class="badge badge-primary">${escapeHtml(b.branch_code)}</span></td>
+          <td><strong>${escapeHtml(b.name_ar)}</strong>${b.is_main_branch ? ' <span class="badge badge-warning">رئيسي</span>' : ''}</td>
+          <td>${escapeHtml(b.governorate)}</td>
+          <td style="font-size: 12px; max-width: 250px;">${escapeHtml((b.address_ar || '').substring(0, 50))}</td>
+          <td>${escapeHtml(b.phone || '-')}</td>
+          <td style="font-size: 12px;">${b.has_atm ? '<i class="ti ti-cash" title="صراف آلي" style="color: var(--success);"></i>' : ''} ${b.has_currency_exchange ? '<i class="ti ti-currency-dollar" title="صرافة" style="color: var(--success);"></i>' : ''}</td>
+          <td><div class="actions">
+            <button class="btn btn-icon btn-ghost" onclick="edit('${b.id}')"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="del('${b.id}', '${escapeHtml(b.name_ar).replace(/'/g, "\\'")}')"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة فرع جديد';
+      document.getElementById('itemId').value = '';
+      ['f_code','f_name_ar','f_city','f_address','f_phone','f_email','f_manager','f_lat','f_lng'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_gov').value = 'بغداد';
+      document.getElementById('f_hours').value = 'الأحد - الخميس: 8:30 - 14:30';
+      ['f_atm','f_exchange','f_main'].forEach(id => document.getElementById(id).checked = false);
+      document.getElementById('f_active').checked = true;
+      openModal('modal');
+    }
+
+    function edit(id) {
+      const b = cache.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('modalTitle').textContent = 'تعديل فرع';
+      document.getElementById('itemId').value = id;
+      document.getElementById('f_code').value = b.branch_code || '';
+      document.getElementById('f_name_ar').value = b.name_ar || '';
+      document.getElementById('f_gov').value = b.governorate || 'بغداد';
+      document.getElementById('f_city').value = b.city || '';
+      document.getElementById('f_address').value = b.address_ar || '';
+      document.getElementById('f_phone').value = b.phone || '';
+      document.getElementById('f_email').value = b.email || '';
+      document.getElementById('f_manager').value = b.manager_name || '';
+      document.getElementById('f_hours').value = b.working_hours || '';
+      document.getElementById('f_lat').value = b.latitude || '';
+      document.getElementById('f_lng').value = b.longitude || '';
+      document.getElementById('f_atm').checked = !!b.has_atm;
+      document.getElementById('f_exchange').checked = !!b.has_currency_exchange;
+      document.getElementById('f_main').checked = !!b.is_main_branch;
+      document.getElementById('f_active').checked = !!b.is_active;
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      const body = {
+        branch_code: document.getElementById('f_code').value.trim(),
+        name_ar: document.getElementById('f_name_ar').value.trim(),
+        governorate: document.getElementById('f_gov').value,
+        city: document.getElementById('f_city').value.trim() || undefined,
+        address_ar: document.getElementById('f_address').value.trim(),
+        phone: document.getElementById('f_phone').value.trim() || undefined,
+        email: document.getElementById('f_email').value.trim() || undefined,
+        manager_name: document.getElementById('f_manager').value.trim() || undefined,
+        working_hours: document.getElementById('f_hours').value.trim() || undefined,
+        latitude: parseFloat(document.getElementById('f_lat').value) || undefined,
+        longitude: parseFloat(document.getElementById('f_lng').value) || undefined,
+        has_atm: document.getElementById('f_atm').checked,
+        has_currency_exchange: document.getElementById('f_exchange').checked,
+        is_main_branch: document.getElementById('f_main').checked,
+        is_active: document.getElementById('f_active').checked,
+      };
+      try {
+        if (id) await api.put(`/branches/${id}`, body);
+        else await api.post('/branches', body);
+        toast('تم الحفظ', 'success');
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id, name) {
+      if (!confirm(`حذف "${name}"؟`)) return;
+      api.delete(`/branches/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(); }).catch(err => toast(err.message, 'error'));
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => render());
+    loadList();
+  </script>
+</body>
+</html>

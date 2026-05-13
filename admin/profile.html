@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الملف الشخصي - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>الملف الشخصي</h1></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-user"></i> معلومات الحساب</h3></div>
+            <div class="card-body" id="profileBody">
+              <div class="empty"><div class="loader"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-key"></i> تغيير كلمة المرور</h3></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>كلمة المرور الحالية <span class="req">*</span></label>
+                <input id="oldPwd" type="password" class="form-control">
+              </div>
+              <div class="form-group">
+                <label>كلمة المرور الجديدة <span class="req">*</span></label>
+                <input id="newPwd" type="password" class="form-control" minlength="8">
+                <span class="form-help">8 أحرف على الأقل</span>
+              </div>
+              <div class="form-group">
+                <label>تأكيد كلمة المرور <span class="req">*</span></label>
+                <input id="confPwd" type="password" class="form-control">
+              </div>
+              <button class="btn btn-primary" style="width: 100%;" onclick="changePassword()"><i class="ti ti-device-floppy"></i> تغيير كلمة المرور</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('profile', 'الملف الشخصي');
+    const roleLabels = { super_admin: 'مدير عام', admin: 'مدير', editor: 'محرر', viewer: 'مشاهد' };
+
+    async function load() {
+      try {
+        const { data } = await api.get('/auth/me');
+        document.getElementById('profileBody').innerHTML = `
+          <div style="display: flex; align-items: center; gap: 16px; padding: 20px; background: var(--primary-pale); border-radius: 8px; margin-bottom: 20px;">
+            <div style="width: 60px; height: 60px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700;">${(data.full_name || 'U').charAt(0)}</div>
+            <div>
+              <div style="font-size: 18px; font-weight: 700;">${escapeHtml(data.full_name)}</div>
+              <div style="color: var(--text-medium); font-size: 13px;">${escapeHtml(data.username)}</div>
+              <span class="badge badge-primary" style="margin-top: 6px; display: inline-block;">${roleLabels[data.role] || data.role}</span>
+            </div>
+          </div>
+          <div style="display: grid; gap: 14px;">
+            <div><strong style="color: var(--text-medium); font-size: 13px;">البريد الإلكتروني:</strong><br>${escapeHtml(data.email || 'غير محدد')}</div>
+            <div><strong style="color: var(--text-medium); font-size: 13px;">رقم الهاتف:</strong><br>${escapeHtml(data.phone || 'غير محدد')}</div>
+            <div><strong style="color: var(--text-medium); font-size: 13px;">تاريخ التسجيل:</strong><br>${formatDateTime(data.created_at)}</div>
+            <div><strong style="color: var(--text-medium); font-size: 13px;">آخر تسجيل دخول:</strong><br>${data.last_login_at ? formatDateTime(data.last_login_at) : 'هذه أول مرة'}</div>
+          </div>
+        `;
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function changePassword() {
+      const oldP = document.getElementById('oldPwd').value;
+      const newP = document.getElementById('newPwd').value;
+      const conf = document.getElementById('confPwd').value;
+      if (!oldP || !newP) { toast('املأ جميع الحقول', 'error'); return; }
+      if (newP.length < 8) { toast('كلمة المرور يجب 8 أحرف على الأقل', 'error'); return; }
+      if (newP !== conf) { toast('كلمتا المرور غير متطابقتين', 'error'); return; }
+      try {
+        await api.post('/auth/change-password', { current_password: oldP, new_password: newP });
+        toast('تم تغيير كلمة المرور', 'success');
+        document.getElementById('oldPwd').value = '';
+        document.getElementById('newPwd').value = '';
+        document.getElementById('confPwd').value = '';
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    load();
+  </script>
+</body>
+</html>

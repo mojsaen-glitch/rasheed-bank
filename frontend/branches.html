@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الفروع - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>فروعنا</h1>
+      <div class="breadcrumb"><a href="index.html">الرئيسية</a> <span>/</span> <span>الفروع</span></div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container">
+      <div style="background:white; padding: 20px; border-radius: var(--radius-lg); margin-bottom: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <select id="governorateFilter" style="padding: 10px; border: 1px solid var(--border); border-radius: 4px; flex: 1; min-width: 200px;">
+          <option value="">جميع المحافظات</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="ابحث عن فرع..." style="padding: 10px; border: 1px solid var(--border); border-radius: 4px; flex: 2; min-width: 200px;">
+        <label style="display: flex; align-items: center; gap: 6px;">
+          <input type="checkbox" id="atmOnly"> ماكنة صراف آلي
+        </label>
+      </div>
+
+      <div id="branchesGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        <p style="text-align:center; grid-column:1/-1;">جاري التحميل...</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    let allBranches = [];
+
+    async function loadBranches() {
+      try {
+        const { data } = await api.get('/branches');
+        allBranches = data || [];
+        
+        // Fill governorates
+        const govs = [...new Set(allBranches.map(b => b.governorate))].sort();
+        const select = document.getElementById('governorateFilter');
+        govs.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g;
+          opt.textContent = g;
+          select.appendChild(opt);
+        });
+        
+        renderBranches(allBranches);
+      } catch (e) {
+        document.getElementById('branchesGrid').innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد فروع</p>';
+      }
+    }
+
+    function renderBranches(branches) {
+      const container = document.getElementById('branchesGrid');
+      if (!branches.length) {
+        container.innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد فروع مطابقة</p>';
+        return;
+      }
+      container.innerHTML = branches.map(b => `
+        <div style="background: white; border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm); border-right: 4px solid var(--primary);">
+          <div style="display:flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+            <div>
+              <h3 style="color: var(--primary-dark); margin-bottom: 4px;">${b.name_ar}</h3>
+              <div style="font-size: 13px; color: var(--text-light);">رمز الفرع: ${b.branch_code}</div>
+            </div>
+            ${b.is_main_branch ? '<span style="background: var(--accent); color: white; padding: 3px 10px; border-radius: 4px; font-size: 12px;">رئيسي</span>' : ''}
+          </div>
+          <div style="display:flex; align-items: center; gap: 6px; color: var(--text-medium); font-size: 14px; margin-bottom: 8px;">
+            <i class="ti ti-map-pin" style="color: var(--primary);"></i> ${b.governorate} - ${b.address_ar}
+          </div>
+          ${b.phone ? `<div style="display:flex; align-items: center; gap: 6px; color: var(--text-medium); font-size: 14px; margin-bottom: 8px;"><i class="ti ti-phone" style="color: var(--primary);"></i> ${b.phone}</div>` : ''}
+          ${b.working_hours ? `<div style="display:flex; align-items: center; gap: 6px; color: var(--text-medium); font-size: 14px; margin-bottom: 12px;"><i class="ti ti-clock" style="color: var(--primary);"></i> ${b.working_hours}</div>` : ''}
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${b.has_atm ? '<span style="background: var(--primary-pale); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-size: 12px;"><i class="ti ti-cash"></i> صراف آلي</span>' : ''}
+            ${b.has_currency_exchange ? '<span style="background: var(--primary-pale); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-size: 12px;"><i class="ti ti-currency-dollar"></i> صرافة</span>' : ''}
+          </div>
+          ${b.latitude && b.longitude ? `<a href="https://www.google.com/maps?q=${b.latitude},${b.longitude}" target="_blank" class="service-link" style="margin-top: 12px; display: inline-flex;"><i class="ti ti-map"></i> عرض على الخريطة</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function filter() {
+      const gov = document.getElementById('governorateFilter').value;
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const atmOnly = document.getElementById('atmOnly').checked;
+      
+      let filtered = allBranches;
+      if (gov) filtered = filtered.filter(b => b.governorate === gov);
+      if (search) filtered = filtered.filter(b => 
+        b.name_ar.toLowerCase().includes(search) ||
+        b.address_ar.toLowerCase().includes(search) ||
+        b.branch_code.toLowerCase().includes(search)
+      );
+      if (atmOnly) filtered = filtered.filter(b => b.has_atm);
+      
+      renderBranches(filtered);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadBranches();
+      document.getElementById('governorateFilter').addEventListener('change', filter);
+      document.getElementById('searchInput').addEventListener('input', filter);
+      document.getElementById('atmOnly').addEventListener('change', filter);
+    });
+  </script>
+</body>
+</html>

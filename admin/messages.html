@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>رسائل الاتصال - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>رسائل الاتصال</h1></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <select id="filterStatus" class="form-control" style="width: 180px;" onchange="loadList()">
+              <option value="">جميع الحالات</option>
+              <option value="new">جديد</option>
+              <option value="in_progress">قيد المعالجة</option>
+              <option value="resolved">تم الحل</option>
+              <option value="closed">مغلق</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المرسل</th><th>الموضوع</th><th>الهاتف</th><th>الحالة</th><th>التاريخ</th><th>إجراءات</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="6" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" style="max-width: 700px;">
+      <div class="modal-header"><h2>تفاصيل الرسالة</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div id="msgDetails"></div>
+        <div class="form-group" style="margin-top: 20px;">
+          <label>الحالة</label>
+          <select id="f_status" class="form-control">
+            <option value="new">جديد</option><option value="in_progress">قيد المعالجة</option>
+            <option value="resolved">تم الحل</option><option value="closed">مغلق</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>الرد على الرسالة</label>
+          <textarea id="f_response" class="form-control" rows="4" placeholder="اكتب ردك على الرسالة..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('messages', 'رسائل الاتصال');
+    let cache = [];
+    const statusLabels = { new: { c: 'warning', t: 'جديد' }, in_progress: { c: 'info', t: 'قيد المعالجة' }, resolved: { c: 'success', t: 'تم الحل' }, closed: { c: 'default', t: 'مغلق' } };
+
+    async function loadList() {
+      const status = document.getElementById('filterStatus').value;
+      try {
+        const { data } = await api.get(`/contact${status ? '?status='+status : ''}`);
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      if (!cache.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty"><i class="ti ti-mailbox"></i><div>لا توجد رسائل</div></td></tr>'; return; }
+      tbody.innerHTML = cache.map(m => {
+        const s = statusLabels[m.status] || statusLabels.new;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(m.full_name)}</strong><br><small style="color: var(--text-light);">${escapeHtml(m.email || m.phone || '')}</small></td>
+            <td>${escapeHtml(m.subject)}</td>
+            <td>${escapeHtml(m.phone || '-')}</td>
+            <td><span class="badge badge-${s.c}">${s.t}</span></td>
+            <td style="font-size: 12px;">${formatDateTime(m.created_at)}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="openDetail('${m.id}')"><i class="ti ti-eye"></i> عرض</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDetail(id) {
+      const m = cache.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('itemId').value = id;
+      document.getElementById('msgDetails').innerHTML = `
+        <div style="background: var(--bg-main); padding: 16px; border-radius: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div><strong>الاسم:</strong> ${escapeHtml(m.full_name)}</div>
+            <div><strong>التاريخ:</strong> ${formatDateTime(m.created_at)}</div>
+            <div><strong>البريد:</strong> ${escapeHtml(m.email || '-')}</div>
+            <div><strong>الهاتف:</strong> ${escapeHtml(m.phone || '-')}</div>
+          </div>
+          <div style="margin-bottom: 12px;"><strong>الموضوع:</strong> ${escapeHtml(m.subject)}</div>
+          <div style="padding: 12px; background: white; border-radius: 6px;"><strong>الرسالة:</strong><br>${escapeHtml(m.message)}</div>
+        </div>
+      `;
+      document.getElementById('f_status').value = m.status;
+      document.getElementById('f_response').value = m.response || '';
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      try {
+        await api.put(`/contact/${id}`, {
+          status: document.getElementById('f_status').value,
+          response: document.getElementById('f_response').value.trim() || undefined,
+        });
+        toast('تم التحديث', 'success');
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

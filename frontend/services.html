@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الخدمات المصرفية - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 id="pageTitle">الخدمات المصرفية</h1>
+      <div class="breadcrumb">
+        <a href="index.html">الرئيسية</a> <span>/</span> <span>الخدمات</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 30px; justify-content: center;">
+        <button class="btn btn-primary tab-btn active" data-type="">جميع الخدمات</button>
+        <button class="btn btn-secondary tab-btn" data-type="loan">القروض</button>
+        <button class="btn btn-secondary tab-btn" data-type="account">الحسابات</button>
+        <button class="btn btn-secondary tab-btn" data-type="card">البطاقات</button>
+        <button class="btn btn-secondary tab-btn" data-type="transfer">التحويلات</button>
+      </div>
+      <div class="cards-grid" id="servicesGrid">
+        <p style="text-align:center; grid-column:1/-1;">جاري التحميل...</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    async function loadServices(type = '') {
+      const params = new URLSearchParams(window.location.search);
+      const filterType = type || params.get('type') || '';
+      try {
+        const url = filterType ? `/services?type=${filterType}` : '/services';
+        const { data } = await api.get(url);
+        renderServices(data || []);
+      } catch (e) {
+        document.getElementById('servicesGrid').innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد خدمات حالياً</p>';
+      }
+    }
+
+    function renderServices(services) {
+      const container = document.getElementById('servicesGrid');
+      if (!services.length) {
+        container.innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد خدمات في هذا القسم</p>';
+        return;
+      }
+      container.innerHTML = services.map(s => `
+        <a href="services-detail.html?slug=${s.slug}" class="service-card">
+          <div class="service-icon"><i class="ti ${s.icon || 'ti-coin'}"></i></div>
+          <h3>${s.name_ar}</h3>
+          <p>${s.short_description_ar || ''}</p>
+          ${s.interest_rate ? `<div style="margin: 10px 0; padding: 8px; background: var(--primary-pale); border-radius: 4px; font-size: 13px;"><strong>الفائدة:</strong> ${s.interest_rate}% ${s.interest_type || ''}</div>` : ''}
+          <span class="service-link">التفاصيل <i class="ti ti-arrow-left"></i></span>
+        </a>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const initialType = params.get('type') || '';
+      if (initialType) {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('btn-primary', b.dataset.type === initialType);
+          b.classList.toggle('btn-secondary', b.dataset.type !== initialType);
+          b.classList.toggle('active', b.dataset.type === initialType);
+        });
+      }
+      loadServices(initialType);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('btn-primary', 'active');
+            b.classList.add('btn-secondary');
+          });
+          btn.classList.remove('btn-secondary');
+          btn.classList.add('btn-primary', 'active');
+          loadServices(btn.dataset.type);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

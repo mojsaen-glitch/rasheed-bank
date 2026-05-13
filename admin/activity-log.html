@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سجل النشاطات - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>سجل النشاطات</h1></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>المستخدم</th><th>الإجراء</th><th>الكيان</th><th>الوصف</th><th>عنوان IP</th><th>التاريخ</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="6" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('activity-log', 'سجل النشاطات');
+    let currentPage = 1;
+    const actionIcons = { login: 'ti-login', logout: 'ti-logout', create: 'ti-plus', update: 'ti-edit', delete: 'ti-trash', view: 'ti-eye' };
+    const actionColors = { login: 'success', logout: 'default', create: 'info', update: 'warning', delete: 'danger', view: 'primary' };
+
+    async function loadList(page = 1) {
+      currentPage = page;
+      try {
+        const { data, meta } = await api.get(`/users/activity-log?page=${page}&limit=20`);
+        renderTable(data || []);
+        renderPagination(meta);
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('tbody');
+      if (!items.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty"><i class="ti ti-history"></i><div>لا توجد سجلات</div></td></tr>'; return; }
+      tbody.innerHTML = items.map(l => `
+        <tr>
+          <td>${escapeHtml(l.user_name || l.user_username || '-')}</td>
+          <td><span class="badge badge-${actionColors[l.action] || 'default'}"><i class="ti ${actionIcons[l.action] || 'ti-circle'}"></i> ${escapeHtml(l.action)}</span></td>
+          <td>${escapeHtml(l.entity_type || '-')}</td>
+          <td style="font-size: 13px;">${escapeHtml(l.description || '')}</td>
+          <td style="font-size: 12px; color: var(--text-light);">${escapeHtml(l.ip_address || '-')}</td>
+          <td style="font-size: 12px;">${formatDateTime(l.created_at)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPagination(meta) {
+      if (!meta || meta.pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+      let html = '';
+      const maxBtns = Math.min(meta.pages, 10);
+      for (let i = 1; i <= maxBtns; i++) {
+        html += `<button class="${i === meta.page ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
+      }
+      document.getElementById('pagination').innerHTML = html;
+    }
+
+    loadList(1);
+  </script>
+</body>
+</html>

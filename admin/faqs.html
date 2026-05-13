@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الأسئلة الشائعة - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>الأسئلة الشائعة</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة سؤال</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>السؤال</th><th>التصنيف</th><th>الترتيب</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="5" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header"><h2 id="modalTitle">إضافة سؤال</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>التصنيف</label><input id="f_category" class="form-control" placeholder="عام، قروض، حسابات..."></div>
+          <div class="form-group"><label>ترتيب العرض</label><input id="f_order" type="number" class="form-control" value="0"></div>
+        </div>
+        <div class="form-group"><label>السؤال <span class="req">*</span></label><input id="f_q" class="form-control"></div>
+        <div class="form-group"><label>الإجابة <span class="req">*</span></label><textarea id="f_a" class="form-control" rows="5"></textarea></div>
+        <div class="form-group"><label>نشط</label><label class="switch"><input type="checkbox" id="f_active" checked><span class="switch-slider"></span></label></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('faqs', 'الأسئلة الشائعة');
+    let cache = [];
+
+    async function loadList() {
+      try {
+        const { data } = await api.get('/faqs?admin=1');
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      if (!cache.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty"><i class="ti ti-help"></i><div>لا توجد أسئلة</div></td></tr>'; return; }
+      tbody.innerHTML = cache.map(f => `
+        <tr>
+          <td><strong>${escapeHtml(f.question_ar)}</strong></td>
+          <td><span class="badge badge-primary">${escapeHtml(f.category || 'عام')}</span></td>
+          <td>${f.display_order || 0}</td>
+          <td><span class="badge badge-${f.is_active ? 'success' : 'default'}">${f.is_active ? 'نشط' : 'معطل'}</span></td>
+          <td><div class="actions">
+            <button class="btn btn-icon btn-ghost" onclick="edit('${f.id}')"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="del('${f.id}')"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة سؤال جديد';
+      document.getElementById('itemId').value = '';
+      ['f_category','f_q','f_a'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_order').value = '0';
+      document.getElementById('f_active').checked = true;
+      openModal('modal');
+    }
+
+    function edit(id) {
+      const f = cache.find(x => x.id === id);
+      if (!f) return;
+      document.getElementById('modalTitle').textContent = 'تعديل سؤال';
+      document.getElementById('itemId').value = id;
+      document.getElementById('f_category').value = f.category || '';
+      document.getElementById('f_q').value = f.question_ar || '';
+      document.getElementById('f_a').value = f.answer_ar || '';
+      document.getElementById('f_order').value = f.display_order || 0;
+      document.getElementById('f_active').checked = !!f.is_active;
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      const body = {
+        category: document.getElementById('f_category').value.trim() || 'عام',
+        question_ar: document.getElementById('f_q').value.trim(),
+        answer_ar: document.getElementById('f_a').value.trim(),
+        display_order: parseInt(document.getElementById('f_order').value) || 0,
+        is_active: document.getElementById('f_active').checked,
+      };
+      if (!body.question_ar || !body.answer_ar) { toast('السؤال والإجابة مطلوبان', 'error'); return; }
+      try {
+        if (id) await api.put(`/faqs/${id}`, body);
+        else await api.post('/faqs', body);
+        toast('تم الحفظ', 'success');
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id) {
+      if (!confirm('حذف هذا السؤال؟')) return;
+      api.delete(`/faqs/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(); }).catch(err => toast(err.message, 'error'));
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

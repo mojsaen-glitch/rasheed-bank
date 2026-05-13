@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة المستخدمين - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إدارة المستخدمين</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة مستخدم</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>اسم المستخدم</th><th>الاسم الكامل</th><th>الدور</th><th>البريد الإلكتروني</th><th>الحالة</th><th>آخر دخول</th><th>إجراءات</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="7" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create/Edit User Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header"><h2 id="modalTitle">إضافة مستخدم</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>اسم المستخدم <span class="req">*</span></label><input id="f_username" class="form-control"></div>
+          <div class="form-group"><label>الاسم الكامل <span class="req">*</span></label><input id="f_name" class="form-control"></div>
+          <div class="form-group"><label>البريد الإلكتروني</label><input id="f_email" type="email" class="form-control"></div>
+          <div class="form-group"><label>رقم الهاتف</label><input id="f_phone" class="form-control"></div>
+          <div class="form-group"><label>الدور <span class="req">*</span></label>
+            <select id="f_role" class="form-control">
+              <option value="viewer">مشاهد</option>
+              <option value="editor">محرر</option>
+              <option value="admin">مدير</option>
+              <option value="super_admin">مدير عام</option>
+            </select>
+          </div>
+          <div class="form-group"><label>نشط</label><label class="switch"><input type="checkbox" id="f_active" checked><span class="switch-slider"></span></label></div>
+          <div class="form-group" id="passwordGroup"><label>كلمة المرور <span class="req">*</span></label><input id="f_password" type="password" class="form-control"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div class="modal-overlay" id="pwdModal">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header"><h2>إعادة تعيين كلمة المرور</h2><button class="modal-close" onclick="closeModal('pwdModal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="pwdUserId">
+        <p style="margin-bottom: 16px; color: var(--text-medium);">سيُطلب من المستخدم تغيير كلمة المرور عند تسجيل الدخول التالي.</p>
+        <div class="form-group">
+          <label>كلمة المرور الجديدة <span class="req">*</span></label>
+          <input id="newPwd" type="password" class="form-control" minlength="8">
+          <span class="form-help">8 أحرف على الأقل</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('pwdModal')">إلغاء</button>
+        <button class="btn btn-warning" onclick="resetPassword()"><i class="ti ti-key"></i> إعادة التعيين</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('users', 'إدارة المستخدمين');
+    let cache = [];
+    const roleLabels = { super_admin: 'مدير عام', admin: 'مدير', editor: 'محرر', viewer: 'مشاهد' };
+    const roleBadges = { super_admin: 'danger', admin: 'warning', editor: 'info', viewer: 'default' };
+
+    async function loadList() {
+      try {
+        const { data } = await api.get('/users');
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      if (!cache.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty"><i class="ti ti-users"></i><div>لا يوجد مستخدمون</div></td></tr>'; return; }
+      tbody.innerHTML = cache.map(u => `
+        <tr>
+          <td><strong>${escapeHtml(u.username)}</strong></td>
+          <td>${escapeHtml(u.full_name)}</td>
+          <td><span class="badge badge-${roleBadges[u.role]}">${roleLabels[u.role] || u.role}</span></td>
+          <td>${escapeHtml(u.email || '-')}</td>
+          <td><span class="badge badge-${u.is_active ? 'success' : 'default'}">${u.is_active ? 'نشط' : 'معطل'}</span></td>
+          <td style="font-size: 12px;">${u.last_login_at ? formatDateTime(u.last_login_at) : 'لم يدخل بعد'}</td>
+          <td><div class="actions">
+            <button class="btn btn-icon btn-ghost" onclick="edit('${u.id}')" title="تعديل"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="openResetPwd('${u.id}', '${escapeHtml(u.username)}')" title="إعادة تعيين كلمة المرور"><i class="ti ti-key" style="color: var(--warning);"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="del('${u.id}', '${escapeHtml(u.username)}')" title="حذف"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة مستخدم جديد';
+      document.getElementById('itemId').value = '';
+      ['f_username','f_name','f_email','f_phone','f_password'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_role').value = 'viewer';
+      document.getElementById('f_active').checked = true;
+      document.getElementById('passwordGroup').style.display = 'flex';
+      openModal('modal');
+    }
+
+    function edit(id) {
+      const u = cache.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('modalTitle').textContent = 'تعديل مستخدم';
+      document.getElementById('itemId').value = id;
+      document.getElementById('f_username').value = u.username || '';
+      document.getElementById('f_username').disabled = true;
+      document.getElementById('f_name').value = u.full_name || '';
+      document.getElementById('f_email').value = u.email || '';
+      document.getElementById('f_phone').value = u.phone || '';
+      document.getElementById('f_role').value = u.role || 'viewer';
+      document.getElementById('f_active').checked = !!u.is_active;
+      document.getElementById('passwordGroup').style.display = 'none';
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      const body = {
+        full_name: document.getElementById('f_name').value.trim(),
+        email: document.getElementById('f_email').value.trim() || undefined,
+        phone: document.getElementById('f_phone').value.trim() || undefined,
+        role: document.getElementById('f_role').value,
+        is_active: document.getElementById('f_active').checked,
+      };
+      if (!id) {
+        body.username = document.getElementById('f_username').value.trim();
+        body.password = document.getElementById('f_password').value;
+        if (!body.username || !body.password || body.password.length < 8) { toast('اسم المستخدم وكلمة مرور (8+) مطلوبان', 'error'); return; }
+      }
+      if (!body.full_name) { toast('الاسم الكامل مطلوب', 'error'); return; }
+      try {
+        if (id) await api.put(`/users/${id}`, body);
+        else await api.post('/users', body);
+        toast('تم الحفظ', 'success');
+        document.getElementById('f_username').disabled = false;
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function openResetPwd(id, username) {
+      document.getElementById('pwdUserId').value = id;
+      document.getElementById('newPwd').value = '';
+      openModal('pwdModal');
+    }
+
+    async function resetPassword() {
+      const id = document.getElementById('pwdUserId').value;
+      const pwd = document.getElementById('newPwd').value;
+      if (pwd.length < 8) { toast('كلمة المرور يجب أن تكون 8 أحرف على الأقل', 'error'); return; }
+      try {
+        await api.post(`/users/${id}/reset-password`, { new_password: pwd });
+        toast('تم إعادة تعيين كلمة المرور', 'success');
+        closeModal('pwdModal');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id, name) {
+      if (!confirm(`حذف "${name}"؟`)) return;
+      api.delete(`/users/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(); }).catch(err => toast(err.message, 'error'));
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

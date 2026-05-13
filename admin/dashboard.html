@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h1>لوحة التحكم</h1>
+            <div class="breadcrumb">مرحباً بعودتك، نظرة عامة على أداء النظام</div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><div class="stat-icon"><i class="ti ti-loader"></i></div><div class="stat-content"><div class="stat-value">-</div><div class="stat-label">جاري التحميل...</div></div></div>
+        </div>
+
+        <!-- Pending Tasks -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ti ti-chart-line"></i> الطلبات الإلكترونية - آخر 12 شهر</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="requestsChart" height="100"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-chart-pie"></i> حالات الطلبات</h3></div>
+            <div class="card-body">
+              <canvas id="statusChart" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick links + Recent -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-list"></i> آخر الطلبات</h3><a href="requests.html" class="btn btn-secondary btn-sm">عرض الكل</a></div>
+            <div class="card-body" id="recentRequests">
+              <div class="empty"><div class="loader"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-mail"></i> آخر الرسائل</h3><a href="messages.html" class="btn btn-secondary btn-sm">عرض الكل</a></div>
+            <div class="card-body" id="recentMessages">
+              <div class="empty"><div class="loader"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('dashboard', 'لوحة التحكم');
+
+    async function loadDashboard() {
+      try {
+        const { data } = await api.get('/stats/dashboard');
+        const grid = document.getElementById('statsGrid');
+        grid.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-news"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.total.news}</div><div class="stat-label">الأخبار</div></div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-icon"><i class="ti ti-briefcase"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.total.services}</div><div class="stat-label">الخدمات</div></div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="ti ti-building-bank"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.total.branches}</div><div class="stat-label">الفروع</div></div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-icon"><i class="ti ti-file-text"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.total.requests}</div><div class="stat-label">إجمالي الطلبات</div></div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="ti ti-clock"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.pending.requests}</div><div class="stat-label">طلبات معلقة</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-mail"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.pending.contacts}</div><div class="stat-label">رسائل جديدة</div></div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="ti ti-users"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.total.users}</div><div class="stat-label">المستخدمون</div></div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-icon"><i class="ti ti-circle-check"></i></div>
+            <div class="stat-content"><div class="stat-value">${data.pending.publishedNews}</div><div class="stat-label">منشور</div></div>
+          </div>
+        `;
+
+        // Status chart
+        const statusData = await api.get('/stats/requests-by-status');
+        const statusLabels = { pending: 'قيد الاستلام', in_review: 'قيد المراجعة', approved: 'موافق عليها', rejected: 'مرفوضة', completed: 'مكتملة', cancelled: 'ملغية' };
+        const statusColors = { pending: '#d69e2e', in_review: '#3771c8', approved: '#38a169', rejected: '#e53e3e', completed: '#2856a0', cancelled: '#718096' };
+        new Chart(document.getElementById('statusChart'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(statusData.data || {}).map(k => statusLabels[k] || k),
+            datasets: [{
+              data: Object.values(statusData.data || {}),
+              backgroundColor: Object.keys(statusData.data || {}).map(k => statusColors[k] || '#3771c8'),
+            }],
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } } },
+        });
+
+        // Timeline chart
+        const timelineData = await api.get('/stats/requests-timeline');
+        const months = Object.keys(timelineData.data || {}).sort();
+        new Chart(document.getElementById('requestsChart'), {
+          type: 'line',
+          data: {
+            labels: months,
+            datasets: [{
+              label: 'عدد الطلبات',
+              data: months.map(m => timelineData.data[m]),
+              borderColor: '#3771c8',
+              backgroundColor: 'rgba(55,113,200,0.1)',
+              tension: 0.3,
+              fill: true,
+            }],
+          },
+          options: { responsive: true, plugins: { legend: { labels: { font: { family: 'Cairo' } } } } },
+        });
+
+      } catch (err) {
+        toast('فشل تحميل البيانات', 'error');
+      }
+    }
+
+    async function loadRecent() {
+      try {
+        const reqs = await api.get('/requests?limit=5');
+        const reqHtml = (reqs.data || []).slice(0, 5).map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px 0; border-bottom: 1px solid var(--border-light);">
+            <div>
+              <div style="font-weight: 600;">${escapeHtml(r.full_name)}</div>
+              <div style="font-size: 12px; color: var(--text-light);">${r.request_number} • ${formatDateTime(r.submitted_at)}</div>
+            </div>
+            <a href="request-detail.html?id=${r.id}" class="btn btn-secondary btn-sm">عرض</a>
+          </div>
+        `).join('');
+        document.getElementById('recentRequests').innerHTML = reqHtml || '<div class="empty"><i class="ti ti-inbox"></i><div>لا توجد طلبات</div></div>';
+      } catch (e) {
+        document.getElementById('recentRequests').innerHTML = '<div class="empty">خطأ في التحميل</div>';
+      }
+
+      try {
+        const msgs = await api.get('/contact?limit=5');
+        const msgHtml = (msgs.data || []).slice(0, 5).map(m => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px 0; border-bottom: 1px solid var(--border-light);">
+            <div>
+              <div style="font-weight: 600;">${escapeHtml(m.full_name)}</div>
+              <div style="font-size: 12px; color: var(--text-light);">${escapeHtml(m.subject.substring(0, 40))}...</div>
+            </div>
+            <span class="badge badge-${m.status === 'new' ? 'warning' : 'success'}">${m.status === 'new' ? 'جديد' : 'تم'}</span>
+          </div>
+        `).join('');
+        document.getElementById('recentMessages').innerHTML = msgHtml || '<div class="empty"><i class="ti ti-mailbox"></i><div>لا توجد رسائل</div></div>';
+      } catch (e) {
+        document.getElementById('recentMessages').innerHTML = '<div class="empty">خطأ في التحميل</div>';
+      }
+    }
+
+    loadDashboard();
+    loadRecent();
+  </script>
+</body>
+</html>

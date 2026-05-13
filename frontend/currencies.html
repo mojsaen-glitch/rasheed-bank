@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>أسعار العملات - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>أسعار العملات</h1>
+      <div class="breadcrumb"><a href="index.html">الرئيسية</a> <span>/</span> <span>أسعار العملات</span></div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container" style="max-width: 1100px;">
+      <!-- Converter -->
+      <div style="background: white; padding: 28px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); margin-bottom: 30px;">
+        <h2 style="color: var(--primary-dark); margin-bottom: 20px;"><i class="ti ti-arrows-exchange"></i> محوّل العملات</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; align-items: end;">
+          <div class="form-group" style="margin:0;">
+            <label>المبلغ</label>
+            <input type="number" id="convAmount" value="100" min="0" step="0.01">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>من</label>
+            <select id="convFrom"></select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>إلى</label>
+            <select id="convTo"></select>
+          </div>
+          <button class="btn btn-primary" onclick="convert()"><i class="ti ti-calculator"></i> حوّل</button>
+        </div>
+        <div id="convResult" style="margin-top: 16px; padding: 16px; background: var(--primary-pale); border-radius: 8px; text-align: center; font-size: 18px; display:none;"></div>
+      </div>
+
+      <!-- Currency Table -->
+      <div style="background: white; padding: 28px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <h2 style="color: var(--primary-dark); margin-bottom: 16px;"><i class="ti ti-currency-dollar"></i> أسعار العملات اليوم</h2>
+        <div style="overflow-x: auto;">
+          <table style="width:100%; border-collapse: collapse;" id="currencyTable">
+            <thead>
+              <tr style="background: var(--primary); color: white;">
+                <th style="padding: 14px; text-align: right;">العملة</th>
+                <th style="padding: 14px;">الرمز</th>
+                <th style="padding: 14px;">سعر الشراء</th>
+                <th style="padding: 14px;">سعر البيع</th>
+              </tr>
+            </thead>
+            <tbody id="currencyTableBody">
+              <tr><td colspan="4" style="padding: 30px; text-align:center;">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top: 16px; padding: 12px; background: var(--primary-pale); border-radius: 6px; font-size: 13px; color: var(--text-medium);">
+          <i class="ti ti-info-circle"></i> الأسعار محدثة لحظياً. هذه الأسعار للأغراض الإرشادية وقد تختلف عن أسعار التعامل الفعلية في الفروع.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    let allCurrencies = [];
+
+    async function loadCurrencies() {
+      try {
+        const { data } = await api.get('/currencies');
+        allCurrencies = data || [];
+        renderTable();
+        fillConverter();
+      } catch (e) {
+        document.getElementById('currencyTableBody').innerHTML = '<tr><td colspan="4" style="padding:30px; text-align:center;">لا توجد بيانات</td></tr>';
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('currencyTableBody');
+      if (!allCurrencies.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="padding:30px; text-align:center;">لا توجد بيانات</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allCurrencies.map(c => `
+        <tr style="border-bottom: 1px solid var(--border-light);">
+          <td style="padding: 14px; font-weight: 600;">${c.name_ar}</td>
+          <td style="padding: 14px; text-align:center;"><span style="background: var(--primary-pale); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-weight: 600;">${c.code}</span></td>
+          <td style="padding: 14px; text-align:center; color: var(--success); font-weight: 600;">${formatNumber(c.buy_rate)}</td>
+          <td style="padding: 14px; text-align:center; color: var(--primary); font-weight: 600;">${formatNumber(c.sell_rate)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function fillConverter() {
+      const from = document.getElementById('convFrom');
+      const to = document.getElementById('convTo');
+      const opts = ['<option value="IQD">د.ع - دينار عراقي</option>'];
+      allCurrencies.forEach(c => {
+        opts.push(`<option value="${c.code}">${c.code} - ${c.name_ar}</option>`);
+      });
+      from.innerHTML = opts.join('');
+      to.innerHTML = opts.join('');
+      from.value = 'USD';
+      to.value = 'IQD';
+    }
+
+    async function convert() {
+      const amount = parseFloat(document.getElementById('convAmount').value);
+      const from = document.getElementById('convFrom').value;
+      const to = document.getElementById('convTo').value;
+      if (!amount || !from || !to) return;
+      
+      try {
+        const { data } = await api.post('/currencies/convert', { from, to, amount });
+        document.getElementById('convResult').style.display = 'block';
+        document.getElementById('convResult').innerHTML = `
+          <strong style="color: var(--primary-dark); font-size: 16px;">${formatNumber(amount)} ${from}</strong>
+          <span style="margin: 0 12px; color: var(--text-light);">=</span>
+          <strong style="color: var(--primary); font-size: 24px;">${formatNumber(data.result)} ${to}</strong>
+        `;
+      } catch (e) {
+        alert('فشل التحويل');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadCurrencies);
+  </script>
+</body>
+</html>

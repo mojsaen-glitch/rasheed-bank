@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تتبع الطلب - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>تتبع الطلب</h1>
+      <div class="breadcrumb"><a href="index.html">الرئيسية</a> <span>/</span> <span>تتبع طلب</span></div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container" style="max-width: 600px;">
+      <div style="background: white; padding: 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); text-align: center;">
+        <i class="ti ti-search" style="font-size: 50px; color: var(--primary); margin-bottom: 12px;"></i>
+        <h2 style="color: var(--primary-dark); margin-bottom: 20px;">أدخل رقم الطلب</h2>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="reqNum" placeholder="مثال: RB25000001" style="flex:1; padding: 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 16px; text-align: center;">
+          <button class="btn btn-primary" onclick="track()"><i class="ti ti-search"></i> تتبع</button>
+        </div>
+      </div>
+      <div id="trackResult" style="margin-top: 20px;"></div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    const statusLabels = {
+      pending: { text: 'قيد الاستلام', color: '#d69e2e', icon: 'ti-clock' },
+      in_review: { text: 'قيد المراجعة', color: '#3771c8', icon: 'ti-eye' },
+      approved: { text: 'موافق عليه', color: '#38a169', icon: 'ti-check' },
+      rejected: { text: 'مرفوض', color: '#e53e3e', icon: 'ti-x' },
+      completed: { text: 'مكتمل', color: '#38a169', icon: 'ti-circle-check' },
+      cancelled: { text: 'ملغي', color: '#718096', icon: 'ti-ban' },
+    };
+    const typeLabels = {
+      loan: 'طلب قرض', account_opening: 'فتح حساب', card: 'طلب بطاقة',
+      complaint: 'شكوى', inquiry: 'استفسار', other: 'أخرى'
+    };
+
+    async function track() {
+      const num = document.getElementById('reqNum').value.trim().toUpperCase();
+      if (!num) { alert('أدخل رقم الطلب'); return; }
+      try {
+        const { data } = await api.get(`/requests/track/${num}`);
+        const s = statusLabels[data.status] || statusLabels.pending;
+        document.getElementById('trackResult').innerHTML = `
+          <div style="background: white; padding: 28px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+            <div style="text-align:center; padding: 20px; background: ${s.color}15; border-radius: 8px; margin-bottom: 20px;">
+              <i class="ti ${s.icon}" style="font-size: 50px; color: ${s.color};"></i>
+              <h2 style="color: ${s.color}; margin-top: 10px;">${s.text}</h2>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div><strong>رقم الطلب:</strong><br>${data.request_number}</div>
+              <div><strong>نوع الطلب:</strong><br>${typeLabels[data.type] || data.type}</div>
+              <div><strong>الاسم:</strong><br>${data.full_name}</div>
+              <div><strong>تاريخ التقديم:</strong><br>${formatDate(data.submitted_at)}</div>
+              ${data.reviewed_at ? `<div><strong>تاريخ المراجعة:</strong><br>${formatDate(data.reviewed_at)}</div>` : ''}
+              ${data.completed_at ? `<div><strong>تاريخ الإنجاز:</strong><br>${formatDate(data.completed_at)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('trackResult').innerHTML = `<div style="background: #fee; color: var(--danger); padding: 20px; border-radius: 8px; text-align: center;"><i class="ti ti-alert-circle"></i> رقم الطلب غير موجود</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

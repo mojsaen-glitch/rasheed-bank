@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>طلبات إلكترونية - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>الطلبات الإلكترونية</h1>
+      <div class="breadcrumb"><a href="index.html">الرئيسية</a> <span>/</span> <span>طلبات إلكترونية</span></div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container" style="max-width: 800px;">
+      <div style="background: white; padding: 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+        <h2 style="color: var(--primary-dark); margin-bottom: 8px;">قدم طلبك الآن</h2>
+        <p style="color: var(--text-medium); margin-bottom: 24px;">املأ النموذج وسيتم التواصل معك خلال 3 أيام عمل</p>
+
+        <form id="requestForm">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="form-group">
+              <label>نوع الطلب *</label>
+              <select id="type" required>
+                <option value="">اختر نوع الطلب</option>
+                <option value="loan">طلب قرض</option>
+                <option value="account_opening">فتح حساب</option>
+                <option value="card">طلب بطاقة</option>
+                <option value="complaint">شكوى</option>
+                <option value="inquiry">استفسار</option>
+                <option value="other">أخرى</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>الاسم الكامل *</label>
+              <input type="text" id="full_name" required>
+            </div>
+            <div class="form-group">
+              <label>الرقم الوطني</label>
+              <input type="text" id="national_id">
+            </div>
+            <div class="form-group">
+              <label>رقم الهاتف *</label>
+              <input type="tel" id="phone" placeholder="07XX XXX XXXX" required>
+            </div>
+            <div class="form-group">
+              <label>البريد الإلكتروني</label>
+              <input type="email" id="email">
+            </div>
+            <div class="form-group">
+              <label>المحافظة</label>
+              <select id="governorate">
+                <option value="">اختر المحافظة</option>
+                <option>بغداد</option><option>البصرة</option><option>نينوى</option><option>أربيل</option>
+                <option>السليمانية</option><option>كركوك</option><option>الأنبار</option><option>بابل</option>
+                <option>كربلاء</option><option>النجف</option><option>ذي قار</option><option>ديالى</option>
+                <option>صلاح الدين</option><option>دهوك</option><option>القادسية</option><option>ميسان</option>
+                <option>المثنى</option><option>واسط</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>تاريخ الميلاد</label>
+            <input type="date" id="date_of_birth" style="max-width: 220px;">
+          </div>
+          <div class="form-group">
+            <label>العنوان التفصيلي</label>
+            <input type="text" id="address" placeholder="المحلة، الزقاق، الدار">
+          </div>
+          <div class="form-group">
+            <label>ملاحظات / تفاصيل إضافية</label>
+            <textarea id="notes" rows="4" placeholder="اكتب أي تفاصيل تخص طلبك..."></textarea>
+          </div>
+
+          <div style="background: var(--primary-pale); padding: 14px; border-radius: 6px; font-size: 13px; color: var(--text-medium); margin-bottom: 16px;">
+            <i class="ti ti-info-circle" style="color: var(--primary);"></i>
+            بإرسالك هذا الطلب فإنك توافق على <a href="terms.html" style="color: var(--primary);">شروط الاستخدام</a> و<a href="privacy.html" style="color: var(--primary);">سياسة الخصوصية</a>.
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i class="ti ti-send"></i> إرسال الطلب
+          </button>
+        </form>
+      </div>
+
+      <div id="successMsg" style="display:none; background: var(--success); color: white; padding: 28px; border-radius: var(--radius-lg); margin-top: 20px; text-align: center;">
+        <i class="ti ti-circle-check" style="font-size: 60px;"></i>
+        <h2 style="margin: 16px 0 8px;">تم إرسال طلبك بنجاح!</h2>
+        <p style="margin-bottom: 12px;">احتفظ برقم الطلب لمتابعته:</p>
+        <div id="requestNumber" style="background: white; color: var(--primary-dark); padding: 16px; border-radius: 6px; font-size: 22px; font-weight: 700; display: inline-block; min-width: 240px;"></div>
+        <p style="margin-top: 20px;">
+          <a href="track-request.html" class="btn btn-accent">تتبع الطلب</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const preType = params.get('service');
+      if (preType === 'loan') document.getElementById('type').value = 'loan';
+
+      document.getElementById('requestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = {
+          type: document.getElementById('type').value,
+          full_name: document.getElementById('full_name').value.trim(),
+          national_id: document.getElementById('national_id').value.trim() || undefined,
+          phone: document.getElementById('phone').value.trim(),
+          email: document.getElementById('email').value.trim() || undefined,
+          governorate: document.getElementById('governorate').value || undefined,
+          address: document.getElementById('address').value.trim() || undefined,
+          date_of_birth: document.getElementById('date_of_birth').value || undefined,
+          notes: document.getElementById('notes').value.trim() || undefined,
+        };
+        try {
+          const { data } = await api.post('/requests', body);
+          document.getElementById('requestForm').style.display = 'none';
+          document.getElementById('successMsg').style.display = 'block';
+          document.getElementById('requestNumber').textContent = data.request_number;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+          alert('فشل إرسال الطلب: ' + err.message);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

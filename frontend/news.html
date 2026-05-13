@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الأخبار والإعلانات - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>الأخبار والإعلانات</h1>
+      <div class="breadcrumb"><a href="index.html">الرئيسية</a> <span>/</span> <span>الأخبار</span></div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom: 30px;">
+        <button class="btn btn-primary news-tab active" data-type="">جميع الأخبار</button>
+        <button class="btn btn-secondary news-tab" data-type="news">أخبار</button>
+        <button class="btn btn-secondary news-tab" data-type="announcement">إعلانات</button>
+        <button class="btn btn-secondary news-tab" data-type="circular">تعاميم</button>
+        <button class="btn btn-secondary news-tab" data-type="press_release">بيانات صحفية</button>
+      </div>
+      <div class="cards-grid" id="newsGrid"><p style="text-align:center; grid-column:1/-1;">جاري التحميل...</p></div>
+      <div id="pagination" style="margin-top: 30px; text-align: center;"></div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    let currentPage = 1;
+    let currentType = '';
+    const typeLabels = { news: 'أخبار', announcement: 'إعلان', circular: 'تعميم', press_release: 'بيان صحفي' };
+
+    async function loadNews(page = 1, type = '') {
+      currentPage = page;
+      currentType = type;
+      try {
+        const url = `/news?page=${page}&limit=9${type ? '&type=' + type : ''}`;
+        const result = await api.get(url);
+        renderNews(result.data || []);
+        renderPagination(result.meta);
+      } catch (e) {
+        document.getElementById('newsGrid').innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد أخبار حالياً</p>';
+      }
+    }
+
+    function renderNews(news) {
+      const container = document.getElementById('newsGrid');
+      if (!news.length) {
+        container.innerHTML = '<p style="text-align:center; grid-column:1/-1;">لا توجد أخبار في هذا القسم</p>';
+        return;
+      }
+      container.innerHTML = news.map(n => `
+        <a href="news-detail.html?slug=${n.slug}" class="news-card">
+          <div class="news-image">
+            ${n.featured_image ? `<img src="${n.featured_image}">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:white;font-size:48px;"><i class="ti ti-news"></i></div>`}
+            <span class="news-badge">${typeLabels[n.type] || 'خبر'}</span>
+          </div>
+          <div class="news-content">
+            <div class="news-date"><i class="ti ti-calendar"></i> ${formatDate(n.published_at)}</div>
+            <h3>${n.title_ar}</h3>
+            <p>${n.excerpt_ar || ''}</p>
+            <span class="service-link">اقرأ المزيد <i class="ti ti-arrow-left"></i></span>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    function renderPagination(meta) {
+      if (!meta || meta.pages <= 1) {
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+      let html = '';
+      for (let i = 1; i <= meta.pages; i++) {
+        html += `<button class="btn ${i === meta.page ? 'btn-primary' : 'btn-secondary'}" onclick="loadNews(${i}, '${currentType}')" style="margin: 0 4px;">${i}</button>`;
+      }
+      document.getElementById('pagination').innerHTML = html;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const initial = params.get('type') || '';
+      if (initial) {
+        document.querySelectorAll('.news-tab').forEach(b => {
+          b.classList.toggle('btn-primary', b.dataset.type === initial);
+          b.classList.toggle('btn-secondary', b.dataset.type !== initial);
+          b.classList.toggle('active', b.dataset.type === initial);
+        });
+      }
+      loadNews(1, initial);
+
+      document.querySelectorAll('.news-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.news-tab').forEach(b => {
+            b.classList.remove('btn-primary', 'active');
+            b.classList.add('btn-secondary');
+          });
+          btn.classList.add('btn-primary', 'active');
+          btn.classList.remove('btn-secondary');
+          loadNews(1, btn.dataset.type);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

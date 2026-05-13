@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الصفحات الثابتة - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>الصفحات الثابتة</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة صفحة</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>العنوان</th><th>المعرف (slug)</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="4" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" style="max-width: 900px;">
+      <div class="modal-header"><h2 id="modalTitle">إضافة صفحة</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>العنوان (عربي) <span class="req">*</span></label><input id="f_title_ar" class="form-control"></div>
+          <div class="form-group"><label>المعرف (slug) <span class="req">*</span></label><input id="f_slug" class="form-control" placeholder="about, privacy, terms"></div>
+        </div>
+        <div class="form-group"><label>المحتوى <span class="req">*</span></label><textarea id="f_content" class="form-control" rows="14" placeholder="يمكنك استخدام HTML للتنسيق..."></textarea></div>
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>عنوان SEO</label><input id="f_meta_title" class="form-control"></div>
+          <div class="form-group"><label>وصف SEO</label><input id="f_meta_desc" class="form-control"></div>
+          <div class="form-group"><label>الحالة</label>
+            <select id="f_status" class="form-control">
+              <option value="draft">مسودة</option><option value="published">منشور</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('pages', 'الصفحات الثابتة');
+    let cache = [];
+
+    async function loadList() {
+      try {
+        const { data } = await api.get('/pages?admin=1');
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      if (!cache.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty"><i class="ti ti-file"></i><div>لا توجد صفحات</div></td></tr>'; return; }
+      tbody.innerHTML = cache.map(p => `
+        <tr>
+          <td><strong>${escapeHtml(p.title_ar)}</strong></td>
+          <td><code style="background: var(--bg-main); padding: 2px 6px; border-radius: 4px;">${escapeHtml(p.slug)}</code></td>
+          <td><span class="badge badge-${p.status === 'published' ? 'success' : 'default'}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span></td>
+          <td><div class="actions">
+            <button class="btn btn-icon btn-ghost" onclick="edit('${p.id}')"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="del('${p.id}', '${escapeHtml(p.title_ar).replace(/'/g, "\\'")}')"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة صفحة جديدة';
+      document.getElementById('itemId').value = '';
+      ['f_title_ar','f_slug','f_content','f_meta_title','f_meta_desc'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_status').value = 'draft';
+      openModal('modal');
+    }
+
+    function edit(id) {
+      const p = cache.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modalTitle').textContent = 'تعديل صفحة';
+      document.getElementById('itemId').value = id;
+      document.getElementById('f_title_ar').value = p.title_ar || '';
+      document.getElementById('f_slug').value = p.slug || '';
+      document.getElementById('f_content').value = p.content_ar || '';
+      document.getElementById('f_meta_title').value = p.meta_title || '';
+      document.getElementById('f_meta_desc').value = p.meta_description || '';
+      document.getElementById('f_status').value = p.status || 'draft';
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      const body = {
+        title_ar: document.getElementById('f_title_ar').value.trim(),
+        slug: document.getElementById('f_slug').value.trim(),
+        content_ar: document.getElementById('f_content').value.trim(),
+        meta_title: document.getElementById('f_meta_title').value.trim() || undefined,
+        meta_description: document.getElementById('f_meta_desc').value.trim() || undefined,
+        status: document.getElementById('f_status').value,
+      };
+      if (!body.title_ar || !body.slug || !body.content_ar) { toast('املأ الحقول المطلوبة', 'error'); return; }
+      try {
+        if (id) await api.put(`/pages/${id}`, body);
+        else await api.post('/pages', body);
+        toast('تم الحفظ', 'success');
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id, name) {
+      if (!confirm(`حذف "${name}"؟`)) return;
+      api.delete(`/pages/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(); }).catch(err => toast(err.message, 'error'));
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

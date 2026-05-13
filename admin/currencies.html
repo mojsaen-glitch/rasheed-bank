@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة العملات - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إدارة أسعار العملات</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة عملة</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="background: var(--primary-pale); border-bottom: 1px solid var(--border);">
+            <p style="margin: 0; font-size: 13px; color: var(--text-medium);"><i class="ti ti-info-circle" style="color: var(--primary);"></i> يتم حفظ تاريخ كل تحديث للأسعار تلقائياً في سجل خاص.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>الرمز</th><th>الاسم</th><th>سعر الشراء</th><th>سعر البيع</th><th>الحالة</th><th>آخر تحديث</th><th>إجراءات</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="7" class="empty"><div class="loader"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header"><h2 id="modalTitle">إضافة عملة</h2><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId">
+        <div class="form-grid cols-2">
+          <div class="form-group"><label>الرمز <span class="req">*</span></label><input id="f_code" class="form-control" placeholder="USD" maxlength="3" style="text-transform: uppercase;"></div>
+          <div class="form-group"><label>الرمز العالمي</label><input id="f_symbol" class="form-control" placeholder="$"></div>
+          <div class="form-group"><label>الاسم (عربي) <span class="req">*</span></label><input id="f_name_ar" class="form-control"></div>
+          <div class="form-group"><label>الاسم (إنجليزي)</label><input id="f_name_en" class="form-control"></div>
+          <div class="form-group"><label>سعر الشراء <span class="req">*</span></label><input id="f_buy" type="number" step="0.01" class="form-control"></div>
+          <div class="form-group"><label>سعر البيع <span class="req">*</span></label><input id="f_sell" type="number" step="0.01" class="form-control"></div>
+          <div class="form-group"><label>ترتيب العرض</label><input id="f_order" type="number" class="form-control" value="0"></div>
+          <div class="form-group"><label>نشط</label><label class="switch"><input type="checkbox" id="f_active" checked><span class="switch-slider"></span></label></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="save()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('currencies', 'إدارة العملات');
+    let cache = [];
+
+    async function loadList() {
+      try {
+        const { data } = await api.get('/currencies?admin=1');
+        cache = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      if (!cache.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty"><i class="ti ti-inbox"></i><div>لا توجد عملات</div></td></tr>'; return; }
+      tbody.innerHTML = cache.map(c => `
+        <tr>
+          <td><span class="badge badge-primary">${escapeHtml(c.code)}</span> ${c.symbol || ''}</td>
+          <td><strong>${escapeHtml(c.name_ar)}</strong><br><small style="color: var(--text-light);">${escapeHtml(c.name_en || '')}</small></td>
+          <td style="color: var(--success); font-weight: 600;">${formatNumber(c.buy_rate)}</td>
+          <td style="color: var(--primary); font-weight: 600;">${formatNumber(c.sell_rate)}</td>
+          <td><span class="badge badge-${c.is_active ? 'success' : 'default'}">${c.is_active ? 'نشط' : 'معطل'}</span></td>
+          <td style="font-size: 12px;">${formatDateTime(c.updated_at)}</td>
+          <td><div class="actions">
+            <button class="btn btn-icon btn-ghost" onclick="edit('${c.id}')"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-icon btn-ghost" onclick="del('${c.id}', '${escapeHtml(c.code)}')"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة عملة جديدة';
+      document.getElementById('itemId').value = '';
+      ['f_code','f_symbol','f_name_ar','f_name_en','f_buy','f_sell'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_order').value = '0';
+      document.getElementById('f_active').checked = true;
+      openModal('modal');
+    }
+
+    function edit(id) {
+      const c = cache.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('modalTitle').textContent = 'تعديل عملة';
+      document.getElementById('itemId').value = id;
+      document.getElementById('f_code').value = c.code || '';
+      document.getElementById('f_symbol').value = c.symbol || '';
+      document.getElementById('f_name_ar').value = c.name_ar || '';
+      document.getElementById('f_name_en').value = c.name_en || '';
+      document.getElementById('f_buy').value = c.buy_rate || '';
+      document.getElementById('f_sell').value = c.sell_rate || '';
+      document.getElementById('f_order').value = c.display_order || 0;
+      document.getElementById('f_active').checked = !!c.is_active;
+      openModal('modal');
+    }
+
+    async function save() {
+      const id = document.getElementById('itemId').value;
+      const body = {
+        code: document.getElementById('f_code').value.trim().toUpperCase(),
+        symbol: document.getElementById('f_symbol').value.trim() || undefined,
+        name_ar: document.getElementById('f_name_ar').value.trim(),
+        name_en: document.getElementById('f_name_en').value.trim() || undefined,
+        buy_rate: parseFloat(document.getElementById('f_buy').value),
+        sell_rate: parseFloat(document.getElementById('f_sell').value),
+        display_order: parseInt(document.getElementById('f_order').value) || 0,
+        is_active: document.getElementById('f_active').checked,
+      };
+      if (!body.code || !body.name_ar || isNaN(body.buy_rate) || isNaN(body.sell_rate)) {
+        toast('املأ الحقول المطلوبة', 'error'); return;
+      }
+      try {
+        if (id) await api.put(`/currencies/${id}`, body);
+        else await api.post('/currencies', body);
+        toast('تم الحفظ', 'success');
+        closeModal('modal');
+        loadList();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id, code) {
+      if (!confirm(`حذف "${code}"؟`)) return;
+      api.delete(`/currencies/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(); }).catch(err => toast(err.message, 'error'));
+    }
+
+    loadList();
+  </script>
+</body>
+</html>

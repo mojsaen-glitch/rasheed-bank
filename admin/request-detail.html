@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تفاصيل الطلب - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h1 id="title">تفاصيل الطلب</h1>
+            <div class="breadcrumb"><a href="requests.html">الطلبات</a> / <span id="bcNum"></span></div>
+          </div>
+          <a href="requests.html" class="btn btn-secondary"><i class="ti ti-arrow-right"></i> رجوع</a>
+        </div>
+
+        <div id="content" style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-file-text"></i> بيانات الطلب</h3></div>
+            <div class="card-body" id="detailsBody">
+              <div class="empty"><div class="loader"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ti-settings"></i> إدارة الطلب</h3></div>
+            <div class="card-body" id="actionBody"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('requests', 'تفاصيل الطلب');
+    const id = new URLSearchParams(window.location.search).get('id');
+    const typeLabels = { loan: 'طلب قرض', account_opening: 'فتح حساب', card: 'طلب بطاقة', complaint: 'شكوى', inquiry: 'استفسار', other: 'أخرى' };
+    const statusLabels = {
+      pending: { c: 'warning', t: 'قيد الاستلام', icon: 'ti-clock' },
+      in_review: { c: 'info', t: 'قيد المراجعة', icon: 'ti-eye' },
+      approved: { c: 'success', t: 'موافق عليه', icon: 'ti-check' },
+      rejected: { c: 'danger', t: 'مرفوض', icon: 'ti-x' },
+      completed: { c: 'success', t: 'مكتمل', icon: 'ti-circle-check' },
+      cancelled: { c: 'default', t: 'ملغي', icon: 'ti-ban' },
+    };
+
+    async function load() {
+      if (!id) { document.getElementById('content').innerHTML = '<div class="empty">معرف غير صحيح</div>'; return; }
+      try {
+        const { data } = await api.get(`/requests/${id}`);
+        document.getElementById('title').textContent = `الطلب ${data.request_number}`;
+        document.getElementById('bcNum').textContent = data.request_number;
+        renderDetails(data);
+        renderActions(data);
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function renderDetails(d) {
+      const s = statusLabels[d.status] || statusLabels.pending;
+      const fields = [
+        ['رقم الطلب', d.request_number, 'ti-hash'],
+        ['نوع الطلب', typeLabels[d.type] || d.type, 'ti-tag'],
+        ['الاسم الكامل', d.full_name, 'ti-user'],
+        ['الرقم الوطني', d.national_id, 'ti-id'],
+        ['تاريخ الميلاد', d.date_of_birth ? formatDate(d.date_of_birth) : '-', 'ti-calendar'],
+        ['رقم الهاتف', d.phone, 'ti-phone'],
+        ['البريد الإلكتروني', d.email, 'ti-mail'],
+        ['المحافظة', d.governorate, 'ti-map-pin'],
+        ['العنوان', d.address, 'ti-map'],
+        ['تاريخ التقديم', formatDateTime(d.submitted_at), 'ti-clock'],
+      ];
+      document.getElementById('detailsBody').innerHTML = `
+        <div style="background: ${s.c === 'warning' ? '#fef5e7' : s.c === 'success' ? '#e8f5e9' : s.c === 'danger' ? '#fee' : '#e8f0fb'}; padding: 16px; border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
+          <i class="ti ${s.icon}" style="font-size: 28px;"></i>
+          <div>
+            <div style="font-size: 12px; opacity: 0.7;">الحالة الحالية</div>
+            <div style="font-size: 16px; font-weight: 700;">${s.t}</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          ${fields.filter(f => f[1]).map(f => `
+            <div>
+              <div style="font-size: 12px; color: var(--text-light); margin-bottom: 4px;"><i class="ti ${f[2]}"></i> ${f[0]}</div>
+              <div style="font-weight: 500;">${escapeHtml(f[1] || '-')}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${d.notes ? `<div style="margin-top: 20px; padding: 16px; background: var(--bg-main); border-radius: 8px;"><div style="font-size: 13px; color: var(--text-light); margin-bottom: 6px;"><i class="ti ti-note"></i> ملاحظات المتقدم</div><div>${escapeHtml(d.notes)}</div></div>` : ''}
+        ${d.admin_notes ? `<div style="margin-top: 12px; padding: 16px; background: var(--primary-pale); border-radius: 8px;"><div style="font-size: 13px; color: var(--primary-dark); margin-bottom: 6px;"><i class="ti ti-message"></i> ملاحظات الإدارة</div><div>${escapeHtml(d.admin_notes)}</div></div>` : ''}
+        ${d.rejection_reason ? `<div style="margin-top: 12px; padding: 16px; background: #fee; border-radius: 8px;"><div style="font-size: 13px; color: var(--danger); margin-bottom: 6px;"><i class="ti ti-alert-triangle"></i> سبب الرفض</div><div>${escapeHtml(d.rejection_reason)}</div></div>` : ''}
+      `;
+    }
+
+    function renderActions(d) {
+      document.getElementById('actionBody').innerHTML = `
+        <div class="form-group">
+          <label>تغيير الحالة</label>
+          <select id="newStatus" class="form-control">
+            ${Object.keys(statusLabels).map(k => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${statusLabels[k].t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ملاحظات الإدارة</label>
+          <textarea id="adminNotes" class="form-control" rows="3" placeholder="ملاحظات داخلية...">${escapeHtml(d.admin_notes || '')}</textarea>
+        </div>
+        <div class="form-group" id="rejectGroup" style="display: ${d.status === 'rejected' ? 'block' : 'none'};">
+          <label>سبب الرفض</label>
+          <textarea id="rejectReason" class="form-control" rows="2">${escapeHtml(d.rejection_reason || '')}</textarea>
+        </div>
+        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="updateRequest('${d.id}')"><i class="ti ti-device-floppy"></i> حفظ التغييرات</button>
+
+        <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
+
+        <div style="font-size: 12px; color: var(--text-light);">
+          ${d.reviewed_at ? `<div style="margin-bottom: 6px;"><i class="ti ti-eye"></i> راجع: ${formatDateTime(d.reviewed_at)}</div>` : ''}
+          ${d.completed_at ? `<div><i class="ti ti-circle-check"></i> أُنجز: ${formatDateTime(d.completed_at)}</div>` : ''}
+        </div>
+      `;
+      document.getElementById('newStatus').addEventListener('change', (e) => {
+        document.getElementById('rejectGroup').style.display = e.target.value === 'rejected' ? 'block' : 'none';
+      });
+    }
+
+    async function updateRequest(reqId) {
+      const status = document.getElementById('newStatus').value;
+      const body = {
+        status,
+        admin_notes: document.getElementById('adminNotes').value.trim() || undefined,
+        rejection_reason: status === 'rejected' ? (document.getElementById('rejectReason').value.trim() || undefined) : undefined,
+      };
+      try {
+        await api.put(`/requests/${reqId}`, body);
+        toast('تم تحديث الطلب', 'success');
+        load();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    load();
+  </script>
+</body>
+</html>

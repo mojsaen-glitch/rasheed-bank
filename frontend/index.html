@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مصرف الرشيد - نسعى لخدمتكم دعماً للاقتصاد الوطني</title>
+  <meta name="description" content="الموقع الرسمي لمصرف الرشيد - ثاني أكبر مصرف حكومي في العراق. خدمات مصرفية شاملة، قروض، حسابات، وفروع في جميع المحافظات.">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Tabler Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============================================
+       Top Bar
+  ============================================ -->
+  <div class="top-bar">
+    <div class="container">
+      <div class="top-bar-info">
+        <span><i class="ti ti-phone"></i> مركز الاتصال: 1551</span>
+        <span><i class="ti ti-mail"></i> info@rasheedbank.iq</span>
+        <span><i class="ti ti-clock"></i> الأحد - الخميس: 8:30 - 14:30</span>
+      </div>
+      <div class="top-bar-actions">
+        <a href="track-request.html"><i class="ti ti-search"></i> تتبع طلب</a>
+        <a href="login.html"><i class="ti ti-user"></i> تسجيل الدخول</a>
+        <span class="lang-switch">العربية / EN</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       Header & Navigation
+  ============================================ -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-mark">ر</div>
+        <div class="logo-text">
+          <span class="name-ar">مصرف الرشيد</span>
+          <span class="name-en">RASHEED BANK</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" id="mainNav">
+        <ul>
+          <li class="active"><a href="index.html">الرئيسية</a></li>
+          <li class="has-dropdown">
+            <a href="about.html">عن المصرف</a>
+            <ul class="dropdown">
+              <li><a href="about.html">نبذة عنا</a></li>
+              <li><a href="vision-mission.html">الرؤية والرسالة</a></li>
+              <li><a href="history.html">تاريخ المصرف</a></li>
+              <li><a href="organizational-structure.html">الهيكل التنظيمي</a></li>
+              <li><a href="board.html">مجلس الإدارة</a></li>
+            </ul>
+          </li>
+          <li class="has-dropdown">
+            <a href="services.html">الخدمات</a>
+            <ul class="dropdown">
+              <li><a href="services.html?type=loan">القروض</a></li>
+              <li><a href="services.html?type=account">الحسابات المصرفية</a></li>
+              <li><a href="services.html?type=card">البطاقات</a></li>
+              <li><a href="services.html?type=transfer">التحويلات</a></li>
+              <li><a href="loan-calculator.html">حاسبة القروض</a></li>
+            </ul>
+          </li>
+          <li><a href="branches.html">الفروع</a></li>
+          <li><a href="currencies.html">أسعار العملات</a></li>
+          <li class="has-dropdown">
+            <a href="news.html">الأخبار</a>
+            <ul class="dropdown">
+              <li><a href="news.html?type=news">الأخبار</a></li>
+              <li><a href="news.html?type=announcement">الإعلانات</a></li>
+              <li><a href="news.html?type=circular">التعاميم</a></li>
+              <li><a href="news.html?type=press_release">بيانات صحفية</a></li>
+            </ul>
+          </li>
+          <li><a href="requests.html">طلبات إلكترونية</a></li>
+          <li><a href="contact.html">اتصل بنا</a></li>
+        </ul>
+        <button class="btn-search" onclick="openSearch()"><i class="ti ti-search"></i></button>
+      </nav>
+
+      <button class="mobile-toggle" onclick="toggleMenu()"><i class="ti ti-menu-2"></i></button>
+    </div>
+  </header>
+
+  <!-- ============================================
+       Hero Slider
+  ============================================ -->
+  <section class="hero">
+    <div class="hero-slides" id="heroSlides">
+      <div class="hero-slide" style="background-image: linear-gradient(135deg, rgba(40,86,160,0.85), rgba(55,113,200,0.7)), url('https://images.unsplash.com/photo-1541354329998-f4d9a9f9297f?w=1600');">
+        <div class="hero-content">
+          <h1>نسعى لخدمتكم دعماً للاقتصاد الوطني</h1>
+          <p>ثاني أكبر مصرف حكومي في العراق - منذ عام 1988</p>
+          <div class="hero-btns">
+            <a href="about.html" class="btn btn-secondary"><i class="ti ti-info-circle"></i> تعرف علينا</a>
+            <a href="services.html" class="btn btn-outline">الخدمات المصرفية</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero-slide" style="background-image: linear-gradient(135deg, rgba(40,86,160,0.85), rgba(55,113,200,0.7)), url('https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1600');">
+        <div class="hero-content">
+          <h1>قروض ميسرة بأقل فائدة</h1>
+          <p>قرض سكني وتجاري وشخصي بفائدة سنوية متناقصة وفترات سداد مرنة</p>
+          <div class="hero-btns">
+            <a href="services.html?type=loan" class="btn btn-accent"><i class="ti ti-coin"></i> تقدم بطلب الآن</a>
+            <a href="loan-calculator.html" class="btn btn-outline">حاسبة القروض</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero-slide" style="background-image: linear-gradient(135deg, rgba(40,86,160,0.85), rgba(55,113,200,0.7)), url('https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1600');">
+        <div class="hero-content">
+          <h1>خدمات مصرفية متكاملة</h1>
+          <p>162 فرعاً في جميع محافظات العراق لخدمتكم</p>
+          <div class="hero-btns">
+            <a href="branches.html" class="btn btn-secondary"><i class="ti ti-map-pin"></i> اعثر على أقرب فرع</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="hero-arrow prev" onclick="changeSlide(-1)"><i class="ti ti-chevron-right"></i></button>
+    <button class="hero-arrow next" onclick="changeSlide(1)"><i class="ti ti-chevron-left"></i></button>
+    <div class="hero-dots" id="heroDots"></div>
+  </section>
+
+  <!-- ============================================
+       Quick Services
+  ============================================ -->
+  <section class="quick-services">
+    <div class="container">
+      <div class="quick-services-grid">
+        <a href="services.html?type=loan" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-coin"></i></div>
+          <div class="quick-service-title">القروض</div>
+        </a>
+        <a href="services.html?type=account" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-wallet"></i></div>
+          <div class="quick-service-title">الحسابات</div>
+        </a>
+        <a href="services.html?type=card" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-credit-card"></i></div>
+          <div class="quick-service-title">البطاقات</div>
+        </a>
+        <a href="branches.html" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-building-bank"></i></div>
+          <div class="quick-service-title">الفروع</div>
+        </a>
+        <a href="currencies.html" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-currency-dollar"></i></div>
+          <div class="quick-service-title">أسعار العملات</div>
+        </a>
+        <a href="loan-calculator.html" class="quick-service-card">
+          <div class="quick-service-icon"><i class="ti ti-calculator"></i></div>
+          <div class="quick-service-title">حاسبة القروض</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Featured Services
+  ============================================ -->
+  <section class="section section-light">
+    <div class="container">
+      <div class="section-header">
+        <div class="subtitle">خدماتنا</div>
+        <h2>الخدمات المصرفية</h2>
+        <p>نقدم لكم باقة متكاملة من الخدمات المصرفية المتطورة وفق أعلى المعايير العالمية</p>
+      </div>
+      <div class="cards-grid" id="featuredServices">
+        <!-- يتم تحميلها من API -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Currency Rates
+  ============================================ -->
+  <section class="currency-section">
+    <div class="container">
+      <div class="section-header">
+        <div class="subtitle" style="color: var(--accent);">أسعار الصرف</div>
+        <h2>أسعار العملات اليوم</h2>
+      </div>
+      <div class="currency-grid" id="currencyGrid">
+        <!-- يتم تحميلها من API -->
+      </div>
+      <div style="text-align: center; margin-top: 24px;">
+        <a href="currencies.html" class="btn btn-secondary">عرض جميع العملات <i class="ti ti-arrow-left"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Latest News
+  ============================================ -->
+  <section class="section section-white">
+    <div class="container">
+      <div class="section-header">
+        <div class="subtitle">آخر المستجدات</div>
+        <h2>أخبار وإعلانات المصرف</h2>
+        <p>تابع آخر أخبار وتعاميم وإعلانات مصرف الرشيد</p>
+      </div>
+      <div class="cards-grid" id="latestNews">
+        <!-- يتم تحميلها من API -->
+      </div>
+      <div style="text-align: center; margin-top: 32px;">
+        <a href="news.html" class="btn btn-primary">عرض جميع الأخبار <i class="ti ti-arrow-left"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Stats Banner
+  ============================================ -->
+  <section style="background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; padding: 50px 0;">
+    <div class="container">
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center;">
+        <div>
+          <div style="font-size: 42px; font-weight: 700; color: var(--accent);" id="stat-branches">162</div>
+          <div style="margin-top: 6px; opacity: 0.9;">فرع في العراق</div>
+        </div>
+        <div>
+          <div style="font-size: 42px; font-weight: 700; color: var(--accent);">+35</div>
+          <div style="margin-top: 6px; opacity: 0.9;">عاماً من الخبرة</div>
+        </div>
+        <div>
+          <div style="font-size: 42px; font-weight: 700; color: var(--accent);">50</div>
+          <div style="margin-top: 6px; opacity: 0.9;">مليار دينار رأس المال</div>
+        </div>
+        <div>
+          <div style="font-size: 42px; font-weight: 700; color: var(--accent);">100%</div>
+          <div style="margin-top: 6px; opacity: 0.9;">رضا العملاء</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================
+       Footer
+  ============================================ -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <div class="logo">
+            <div class="logo-mark">ر</div>
+            <div class="logo-text">
+              <span class="name-ar">مصرف الرشيد</span>
+              <span class="name-en">RASHEED BANK</span>
+            </div>
+          </div>
+          <p>تأسس مصرف الرشيد عام 1988 ويعد ثاني أكبر مصرف حكومي في العراق. نسعى لخدمتكم دعماً للاقتصاد الوطني من خلال خدمات مصرفية متكاملة وفق أعلى المعايير.</p>
+          <div class="footer-social">
+            <a href="#" aria-label="Facebook"><i class="ti ti-brand-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="ti ti-brand-instagram"></i></a>
+            <a href="#" aria-label="Twitter"><i class="ti ti-brand-twitter"></i></a>
+            <a href="#" aria-label="LinkedIn"><i class="ti ti-brand-linkedin"></i></a>
+            <a href="#" aria-label="YouTube"><i class="ti ti-brand-youtube"></i></a>
+          </div>
+        </div>
+
+        <div>
+          <h4>روابط سريعة</h4>
+          <ul>
+            <li><a href="about.html">عن المصرف</a></li>
+            <li><a href="services.html">الخدمات</a></li>
+            <li><a href="branches.html">الفروع</a></li>
+            <li><a href="news.html">الأخبار</a></li>
+            <li><a href="contact.html">اتصل بنا</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>الخدمات</h4>
+          <ul>
+            <li><a href="services.html?type=loan">القروض</a></li>
+            <li><a href="services.html?type=account">الحسابات</a></li>
+            <li><a href="services.html?type=card">البطاقات</a></li>
+            <li><a href="loan-calculator.html">حاسبة القروض</a></li>
+            <li><a href="track-request.html">تتبع الطلبات</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>معلومات الاتصال</h4>
+          <ul>
+            <li><a href="#"><i class="ti ti-map-pin"></i> بغداد - حي الرشيد - محلة 110</a></li>
+            <li><a href="tel:1551"><i class="ti ti-phone"></i> 1551</a></li>
+            <li><a href="mailto:info@rasheedbank.iq"><i class="ti ti-mail"></i> info@rasheedbank.iq</a></li>
+            <li><a href="#"><i class="ti ti-clock"></i> الأحد - الخميس 8:30 - 14:30</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        © 2025 مصرف الرشيد - جميع الحقوق محفوظة | <a href="privacy.html" style="color: var(--primary-light);">سياسة الخصوصية</a> | <a href="terms.html" style="color: var(--primary-light);">الشروط والأحكام</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/homepage.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الإعدادات - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إعدادات الموقع</h1></div>
+          <button class="btn btn-primary" onclick="saveAll()"><i class="ti ti-device-floppy"></i> حفظ التغييرات</button>
+        </div>
+        <div id="groups">
+          <div class="empty"><div class="loader"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('settings', 'الإعدادات');
+    const groupLabels = {
+      general: { icon: 'ti-settings', t: 'إعدادات عامة' },
+      contact: { icon: 'ti-phone', t: 'بيانات الاتصال' },
+      social: { icon: 'ti-share', t: 'وسائل التواصل الاجتماعي' },
+      seo: { icon: 'ti-search', t: 'تحسين محركات البحث' },
+      appearance: { icon: 'ti-palette', t: 'المظهر' },
+    };
+    const keyLabels = {
+      site_name_ar: 'اسم الموقع (عربي)',
+      site_name_en: 'اسم الموقع (إنجليزي)',
+      site_description_ar: 'وصف الموقع',
+      contact_phone: 'هاتف الاتصال',
+      contact_email: 'البريد الإلكتروني',
+      contact_address: 'العنوان',
+      working_hours: 'ساعات العمل',
+      facebook_url: 'رابط فيسبوك',
+      twitter_url: 'رابط تويتر',
+      instagram_url: 'رابط إنستغرام',
+      youtube_url: 'رابط يوتيوب',
+      linkedin_url: 'رابط لينكد إن',
+      primary_color: 'اللون الأساسي',
+      secondary_color: 'اللون الثانوي',
+      logo_url: 'شعار الموقع',
+      favicon_url: 'أيقونة المتصفح',
+      meta_title: 'عنوان SEO',
+      meta_description: 'وصف SEO',
+      meta_keywords: 'كلمات مفتاحية',
+    };
+
+    let allSettings = [];
+
+    async function load() {
+      try {
+        const { data } = await api.get('/settings/admin');
+        allSettings = data || [];
+        render();
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function render() {
+      const grouped = {};
+      allSettings.forEach(s => {
+        if (!grouped[s.category]) grouped[s.category] = [];
+        grouped[s.category].push(s);
+      });
+      let html = '';
+      Object.keys(grouped).forEach(cat => {
+        const g = groupLabels[cat] || { icon: 'ti-circle', t: cat };
+        html += `
+          <div class="card">
+            <div class="card-header"><h3><i class="ti ${g.icon}"></i> ${g.t}</h3></div>
+            <div class="card-body">
+              <div class="form-grid cols-2">
+                ${grouped[cat].map(s => {
+                  const lbl = keyLabels[s.key] || s.key;
+                  const isColor = s.key.includes('color');
+                  const isTextarea = (s.value || '').length > 100;
+                  return `
+                    <div class="form-group" style="${isTextarea ? 'grid-column: 1/-1' : ''}">
+                      <label>${lbl}</label>
+                      ${isColor 
+                        ? `<input data-key="${escapeHtml(s.key)}" type="color" class="form-control setting-input" value="${escapeHtml(s.value || '#3771c8')}" style="height: 40px; padding: 4px;">`
+                        : isTextarea 
+                          ? `<textarea data-key="${escapeHtml(s.key)}" class="form-control setting-input" rows="3">${escapeHtml(s.value || '')}</textarea>`
+                          : `<input data-key="${escapeHtml(s.key)}" type="text" class="form-control setting-input" value="${escapeHtml(s.value || '')}">`
+                      }
+                      ${s.description ? `<span class="form-help">${escapeHtml(s.description)}</span>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById('groups').innerHTML = html;
+    }
+
+    async function saveAll() {
+      const updates = {};
+      document.querySelectorAll('.setting-input').forEach(el => {
+        updates[el.dataset.key] = el.value;
+      });
+      try {
+        await api.post('/settings/bulk-update', { settings: updates });
+        toast('تم حفظ الإعدادات', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    load();
+  </script>
+</body>
+</html>

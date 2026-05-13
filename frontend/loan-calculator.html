@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حاسبة القروض - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>حاسبة القروض</h1>
+      <div class="breadcrumb">
+        <a href="index.html">الرئيسية</a> <span>/</span> <a href="services.html">الخدمات</a> <span>/</span> <span>حاسبة القروض</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-light">
+    <div class="container" style="max-width: 1000px;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;" id="calcGrid">
+        <div style="background:white; padding: 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
+          <h2 style="color: var(--primary-dark); margin-bottom: 24px; display:flex; align-items:center; gap:10px;"><i class="ti ti-calculator"></i> احسب قسطك الشهري</h2>
+          
+          <div class="form-group">
+            <label>نوع القرض</label>
+            <select id="loanType" onchange="updateDefaults()">
+              <option value="custom">حساب مخصص</option>
+              <option value="housing">قرض سكني (2%، 10 سنوات)</option>
+              <option value="personal">قرض شخصي (8%، 7 سنوات)</option>
+              <option value="commercial">قرض تجاري (8%، 5 سنوات)</option>
+              <option value="service">قرض الخدمة (8%، 5 سنوات)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>مبلغ القرض (دينار عراقي)</label>
+            <input type="number" id="amount" value="10000000" min="1000000" step="1000000">
+          </div>
+
+          <div class="form-group">
+            <label>مدة القرض (بالأشهر)</label>
+            <input type="number" id="months" value="60" min="6" max="240">
+            <small style="color: var(--text-light);">من 6 إلى 240 شهراً</small>
+          </div>
+
+          <div class="form-group">
+            <label>نسبة الفائدة السنوية (%)</label>
+            <input type="number" id="rate" value="8" step="0.1" min="0">
+          </div>
+
+          <div class="form-group">
+            <label>نوع الفائدة</label>
+            <select id="interestType">
+              <option value="decreasing">متناقصة</option>
+              <option value="fixed">ثابتة</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="calculate()">
+            <i class="ti ti-calculator"></i> احسب القسط
+          </button>
+        </div>
+
+        <div style="background: linear-gradient(135deg, var(--primary-dark), var(--primary)); padding: 32px; border-radius: var(--radius-lg); color: white;" id="resultBox">
+          <h2 style="margin-bottom: 24px;">نتائج الحساب</h2>
+          <div id="results" style="opacity:0.6;">
+            <p style="text-align:center; padding: 60px 0;">
+              <i class="ti ti-calculator" style="font-size: 60px; opacity:0.5;"></i><br>
+              أدخل بيانات القرض واضغط احسب لعرض النتائج
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div style="background: white; padding: 24px; border-radius: var(--radius-lg); margin-top: 30px; box-shadow: var(--shadow-sm);">
+        <h3 style="color: var(--primary-dark); margin-bottom: 12px;"><i class="ti ti-info-circle"></i> ملاحظات هامة</h3>
+        <ul style="padding-right: 20px; line-height: 2;">
+          <li>هذه الحاسبة لأغراض تقديرية فقط ولا تعتبر التزاماً من المصرف.</li>
+          <li>القسط الفعلي قد يختلف حسب شروط القرض ووثائق الضمان المطلوبة.</li>
+          <li>الفائدة المتناقصة: تحسب على الرصيد المتبقي من القرض كل شهر.</li>
+          <li>الفائدة الثابتة: تحسب على المبلغ الأصلي طوال فترة القرض.</li>
+          <li>للحصول على عرض دقيق، يرجى مراجعة أقرب فرع للمصرف.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer-placeholder"></div>
+  <script src="js/app.js"></script>
+  <script src="js/includes.js"></script>
+  <script>
+    const presets = {
+      housing: { amount: 30000000, months: 120, rate: 2, type: 'decreasing' },
+      personal: { amount: 20000000, months: 84, rate: 8, type: 'decreasing' },
+      commercial: { amount: 50000000, months: 60, rate: 8, type: 'decreasing' },
+      service: { amount: 10000000, months: 60, rate: 8, type: 'decreasing' },
+    };
+
+    function updateDefaults() {
+      const t = document.getElementById('loanType').value;
+      if (presets[t]) {
+        document.getElementById('amount').value = presets[t].amount;
+        document.getElementById('months').value = presets[t].months;
+        document.getElementById('rate').value = presets[t].rate;
+        document.getElementById('interestType').value = presets[t].type;
+      }
+    }
+
+    async function calculate() {
+      const amount = parseFloat(document.getElementById('amount').value);
+      const duration_months = parseInt(document.getElementById('months').value);
+      const interest_rate = parseFloat(document.getElementById('rate').value);
+      const interest_type = document.getElementById('interestType').value;
+      
+      if (!amount || !duration_months || isNaN(interest_rate)) {
+        alert('يرجى ملء جميع الحقول');
+        return;
+      }
+
+      try {
+        const { data } = await api.post('/services/calculate-loan', {
+          amount, duration_months, interest_rate, interest_type
+        });
+        renderResults(data);
+      } catch (e) {
+        // Local calculation fallback
+        const monthlyRate = interest_rate / 100 / 12;
+        let monthly, total, interest;
+        if (interest_type === 'fixed') {
+          interest = amount * (interest_rate / 100) * (duration_months / 12);
+          total = amount + interest;
+          monthly = total / duration_months;
+        } else {
+          monthly = (amount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -duration_months));
+          total = monthly * duration_months;
+          interest = total - amount;
+        }
+        renderResults({
+          amount, duration_months, interest_rate,
+          monthly_payment: Math.round(monthly),
+          total_payment: Math.round(total),
+          total_interest: Math.round(interest),
+        });
+      }
+    }
+
+    function renderResults(d) {
+      document.getElementById('results').style.opacity = '1';
+      document.getElementById('results').innerHTML = `
+        <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 8px; margin-bottom: 16px; text-align:center;">
+          <div style="font-size: 14px; opacity: 0.8; margin-bottom: 6px;">القسط الشهري</div>
+          <div style="font-size: 36px; font-weight: 700; color: var(--accent);">${formatNumber(d.monthly_payment)}</div>
+          <div style="font-size: 14px; opacity: 0.8;">دينار عراقي</div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div style="background: rgba(255,255,255,0.1); padding: 14px; border-radius: 6px;">
+            <div style="font-size: 12px; opacity: 0.8;">مبلغ القرض</div>
+            <div style="font-size: 18px; font-weight: 600;">${formatNumber(d.amount)}</div>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 14px; border-radius: 6px;">
+            <div style="font-size: 12px; opacity: 0.8;">المدة</div>
+            <div style="font-size: 18px; font-weight: 600;">${d.duration_months} شهر</div>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 14px; border-radius: 6px;">
+            <div style="font-size: 12px; opacity: 0.8;">إجمالي الفوائد</div>
+            <div style="font-size: 18px; font-weight: 600;">${formatNumber(d.total_interest)}</div>
+          </div>
+          <div style="background: rgba(255,255,255,0.1); padding: 14px; border-radius: 6px;">
+            <div style="font-size: 12px; opacity: 0.8;">إجمالي المبلغ</div>
+            <div style="font-size: 18px; font-weight: 600;">${formatNumber(d.total_payment)}</div>
+          </div>
+        </div>
+        <a href="requests.html?service=loan" class="btn btn-accent" style="width:100%; margin-top: 20px; justify-content:center;">
+          <i class="ti ti-file-text"></i> تقدم بطلب قرض الآن
+        </a>
+      `;
+    }
+  </script>
+</body>
+</html>

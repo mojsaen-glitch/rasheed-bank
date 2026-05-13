@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة الأخبار - مصرف الرشيد</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar"></aside>
+    <main class="main">
+      <div class="topbar"></div>
+      <div class="content">
+        <div class="page-head">
+          <div><h1>إدارة الأخبار والتعاميم</h1></div>
+          <button class="btn btn-primary" onclick="openCreate()"><i class="ti ti-plus"></i> إضافة جديد</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="filterType" class="form-control" style="width: 180px;" onchange="loadList(1)">
+                <option value="">جميع الأنواع</option>
+                <option value="news">أخبار</option>
+                <option value="announcement">إعلانات</option>
+                <option value="circular">تعاميم</option>
+                <option value="press_release">بيانات صحفية</option>
+              </select>
+              <input type="text" id="searchInput" class="form-control" placeholder="ابحث..." style="width: 220px;">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="newsTable">
+              <thead>
+                <tr>
+                  <th>العنوان</th>
+                  <th>النوع</th>
+                  <th>الحالة</th>
+                  <th>المشاهدات</th>
+                  <th>تاريخ النشر</th>
+                  <th>الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="newsTableBody">
+                <tr><td colspan="6" class="empty"><div class="loader"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="newsModal">
+    <div class="modal" style="max-width: 900px;">
+      <div class="modal-header">
+        <h2 id="modalTitle">إضافة خبر</h2>
+        <button class="modal-close" onclick="closeModal('newsModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="newsId">
+        <div class="form-grid cols-2">
+          <div class="form-group">
+            <label>النوع <span class="req">*</span></label>
+            <select id="f_type" class="form-control">
+              <option value="news">أخبار</option>
+              <option value="announcement">إعلان</option>
+              <option value="circular">تعميم</option>
+              <option value="press_release">بيان صحفي</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>الحالة</label>
+            <select id="f_status" class="form-control">
+              <option value="draft">مسودة</option>
+              <option value="published">منشور</option>
+              <option value="archived">مؤرشف</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>العنوان (عربي) <span class="req">*</span></label>
+          <input type="text" id="f_title_ar" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>العنوان (إنجليزي)</label>
+          <input type="text" id="f_title_en" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>المقتطف القصير</label>
+          <textarea id="f_excerpt_ar" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>المحتوى الكامل <span class="req">*</span></label>
+          <textarea id="f_content_ar" class="form-control" rows="10"></textarea>
+          <span class="form-help">يمكنك استخدام HTML للتنسيق</span>
+        </div>
+        <div class="form-group">
+          <label>صورة بارزة (URL)</label>
+          <input type="text" id="f_featured_image" class="form-control" placeholder="/uploads/images/...">
+        </div>
+        <div class="form-grid cols-2">
+          <div class="form-group">
+            <label>مميز؟</label>
+            <label class="switch"><input type="checkbox" id="f_is_featured"><span class="switch-slider"></span></label>
+          </div>
+          <div class="form-group">
+            <label>عاجل؟</label>
+            <label class="switch"><input type="checkbox" id="f_is_breaking"><span class="switch-slider"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('newsModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveNews()"><i class="ti ti-device-floppy"></i> حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/admin.js"></script>
+  <script>
+    initLayout('news', 'إدارة الأخبار');
+
+    let currentPage = 1;
+    const typeLabels = { news: 'أخبار', announcement: 'إعلان', circular: 'تعميم', press_release: 'بيان' };
+    const statusBadges = { draft: { c: 'default', t: 'مسودة' }, published: { c: 'success', t: 'منشور' }, archived: { c: 'warning', t: 'مؤرشف' } };
+
+    async function loadList(page = 1) {
+      currentPage = page;
+      const type = document.getElementById('filterType').value;
+      const search = document.getElementById('searchInput').value;
+      try {
+        const url = `/news?admin=1&page=${page}&limit=15${type ? '&type='+type : ''}${search ? '&search='+encodeURIComponent(search) : ''}`;
+        const { data, meta } = await api.get(url);
+        renderTable(data || []);
+        renderPagination(meta);
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('newsTableBody');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty"><i class="ti ti-inbox"></i><div>لا توجد بيانات</div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map(n => {
+        const s = statusBadges[n.status] || statusBadges.draft;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(n.title_ar)}</strong>${n.is_featured ? ' <i class="ti ti-star-filled" style="color: var(--accent);" title="مميز"></i>' : ''}</td>
+            <td><span class="badge badge-primary">${typeLabels[n.type] || n.type}</span></td>
+            <td><span class="badge badge-${s.c}">${s.t}</span></td>
+            <td>${formatNumber(n.views_count || 0)}</td>
+            <td>${formatDate(n.published_at)}</td>
+            <td><div class="actions">
+              <button class="btn btn-icon btn-ghost" onclick="edit('${n.id}')" title="تعديل"><i class="ti ti-edit"></i></button>
+              <button class="btn btn-icon btn-ghost" onclick="del('${n.id}', '${escapeHtml(n.title_ar).replace(/'/g, "\\'")}')" title="حذف"><i class="ti ti-trash" style="color: var(--danger);"></i></button>
+            </div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPagination(meta) {
+      if (!meta || meta.pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+      let html = '';
+      for (let i = 1; i <= meta.pages; i++) {
+        html += `<button class="${i === meta.page ? 'active' : ''}" onclick="loadList(${i})">${i}</button>`;
+      }
+      document.getElementById('pagination').innerHTML = html;
+    }
+
+    function openCreate() {
+      document.getElementById('modalTitle').textContent = 'إضافة خبر جديد';
+      document.getElementById('newsId').value = '';
+      ['f_title_ar','f_title_en','f_excerpt_ar','f_content_ar','f_featured_image'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f_type').value = 'news';
+      document.getElementById('f_status').value = 'draft';
+      document.getElementById('f_is_featured').checked = false;
+      document.getElementById('f_is_breaking').checked = false;
+      openModal('newsModal');
+    }
+
+    async function edit(id) {
+      try {
+        const { data } = await api.get(`/news?admin=1&search=&limit=1`);
+        const item = (data || []).find(x => x.id === id);
+        if (!item) { toast('لم يتم العثور على العنصر', 'error'); return; }
+        document.getElementById('modalTitle').textContent = 'تعديل خبر';
+        document.getElementById('newsId').value = id;
+        document.getElementById('f_type').value = item.type;
+        document.getElementById('f_status').value = item.status;
+        document.getElementById('f_title_ar').value = item.title_ar || '';
+        document.getElementById('f_title_en').value = item.title_en || '';
+        document.getElementById('f_excerpt_ar').value = item.excerpt_ar || '';
+        document.getElementById('f_content_ar').value = item.content_ar || '';
+        document.getElementById('f_featured_image').value = item.featured_image || '';
+        document.getElementById('f_is_featured').checked = !!item.is_featured;
+        document.getElementById('f_is_breaking').checked = !!item.is_breaking;
+        openModal('newsModal');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    async function saveNews() {
+      const id = document.getElementById('newsId').value;
+      const body = {
+        type: document.getElementById('f_type').value,
+        status: document.getElementById('f_status').value,
+        title_ar: document.getElementById('f_title_ar').value.trim(),
+        title_en: document.getElementById('f_title_en').value.trim() || undefined,
+        excerpt_ar: document.getElementById('f_excerpt_ar').value.trim() || undefined,
+        content_ar: document.getElementById('f_content_ar').value.trim(),
+        featured_image: document.getElementById('f_featured_image').value.trim() || undefined,
+        is_featured: document.getElementById('f_is_featured').checked,
+        is_breaking: document.getElementById('f_is_breaking').checked,
+      };
+      if (!body.title_ar || !body.content_ar) { toast('العنوان والمحتوى مطلوبان', 'error'); return; }
+      try {
+        if (id) await api.put(`/news/${id}`, body);
+        else await api.post('/news', body);
+        toast(id ? 'تم التحديث بنجاح' : 'تم الإضافة بنجاح', 'success');
+        closeModal('newsModal');
+        loadList(currentPage);
+      } catch (err) { toast(err.message, 'error'); }
+    }
+
+    function del(id, title) {
+      if (!confirm(`هل أنت متأكد من حذف "${title}"؟`)) return;
+      api.delete(`/news/${id}`).then(() => { toast('تم الحذف', 'success'); loadList(currentPage); })
+        .catch(err => toast(err.message, 'error'));
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(window._searchTimer);
+      window._searchTimer = setTimeout(() => loadList(1), 400);
+    });
+
+    loadList(1);
+  </script>
+</body>
+</html>
